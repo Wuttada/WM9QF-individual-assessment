@@ -16,7 +16,7 @@ Canonical code layout is layered under:
 Web app (upload a CSV, then explore, edit, report and query):
 
 ```bash
-uv run streamlit run src/front/web/main.py     # canonical
+uv run python -m streamlit run src/front/web/main.py
 ```
 
 Command line:
