@@ -142,6 +142,18 @@ class BasketAnalytics:
         data = row.iloc[0].to_dict()
         return {k: (v.item() if hasattr(v, "item") else v) for k, v in data.items()}
 
+    def member_transactions(self, member_number: int) -> pd.DataFrame:
+        """Line-item transactions for a member, newest basket first."""
+        return self._db.query_df(
+            """SELECT b.purchase_date, b.basket_id, i.name AS item, bi.quantity
+               FROM baskets b
+               JOIN basket_items bi ON bi.basket_id = b.basket_id
+               JOIN items i ON i.item_id = bi.item_id
+               WHERE b.member_number = ?
+               ORDER BY b.purchase_date DESC, b.basket_id DESC, i.name""",
+            (member_number,),
+        )
+
     def favourite_item(self, member_number: int) -> str | None:
         profile = self.member_profile(member_number)
         if profile is None:

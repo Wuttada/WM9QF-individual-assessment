@@ -35,8 +35,10 @@ def get_services() -> Services:
 def require_data() -> Services:
     """Services, but stop the page with a hint if nothing has been loaded yet."""
     services = get_services()
-    if not isinstance(services.analytics, BasketAnalytics) or not isinstance(
-        services.algorithms, AlgorithmService
+    if (
+        not isinstance(services.analytics, BasketAnalytics)
+        or not isinstance(services.algorithms, AlgorithmService)
+        or not hasattr(services.analytics, "member_transactions")
     ):
         get_services.clear()
         services = get_services()

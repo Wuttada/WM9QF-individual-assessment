@@ -186,7 +186,6 @@ def plot_graph_interactive(g: nx.Graph, path: str | None = None) -> go.Figure:
     )
 
     fig.update_layout(
-        title="Item association network (node size = support, edge width = lift)",
         template="plotly_white",
         hovermode="closest",
         height=800,
