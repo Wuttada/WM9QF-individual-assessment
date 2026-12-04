@@ -5,7 +5,12 @@ def test_overview_and_rankings(db):
     analytics = BasketAnalytics(db)
     overview = analytics.overview()
 
-    assert (overview["baskets"], overview["unique_members"], overview["unique_items"], overview["total_records"]) == (
+    assert (
+        overview["baskets"],
+        overview["unique_members"],
+        overview["unique_items"],
+        overview["total_records"],
+    ) == (
         2,
         2,
         2,

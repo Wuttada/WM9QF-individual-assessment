@@ -16,7 +16,13 @@ from domain.analytics.algorithms import AlgorithmService
 from domain.analytics.analytics import BasketAnalytics
 from domain.analytics.features import FeatureBuilder
 from domain.interfaces import BasketReader, BasketWriter, DataCleaner, DataLoader
-from domain.models import Basket, BasketNotFoundError, CleaningReport, DatabaseStats, SearchCriteria
+from domain.models import (
+    Basket,
+    BasketNotFoundError,
+    CleaningReport,
+    DatabaseStats,
+    SearchCriteria,
+)
 from infrastructure.observability.activity_log import ActivityLogger
 from infrastructure.reporting.exporter import ReportExporter
 from infrastructure.reporting.visualisation import VisualisationService
@@ -58,8 +64,13 @@ class _RunIngestionCommand:
             self.writer.clear()
         self.writer.import_frame(clean)
         stats = self.reader.stats()
-        self.logger.info("ingest", rows_in=report.rows_in, rows_kept=report.rows_out,
-                         reset=self.reset, baskets=stats.baskets)
+        self.logger.info(
+            "ingest",
+            rows_in=report.rows_in,
+            rows_kept=report.rows_out,
+            reset=self.reset,
+            baskets=stats.baskets,
+        )
         return IngestionResult(report, stats)
 
 
@@ -74,7 +85,9 @@ class _AddBasketCommand:
     def execute(self) -> Basket:
         basket = Basket(self.member_number, self.purchase_date, self.items)
         self.writer.add(basket)
-        self.logger.info("add_basket", basket_id=basket.basket_id, items=dict(basket.items))
+        self.logger.info(
+            "add_basket", basket_id=basket.basket_id, items=dict(basket.items)
+        )
         return basket
 
 
@@ -112,7 +125,9 @@ class _UpdateBasketCommand:
 
     def execute(self) -> Basket:
         basket = self.writer.update(self.basket_id, self.items)
-        self.logger.info("update_basket", basket_id=self.basket_id, items=dict(basket.items))
+        self.logger.info(
+            "update_basket", basket_id=self.basket_id, items=dict(basket.items)
+        )
         return basket
 
 
@@ -152,7 +167,10 @@ class _GenerateReportCommand:
 
     def execute(self) -> list[Path]:
         a = self.analytics
-        overview = {**a.overview(), "repeat_purchase_rate": f"{a.repeat_purchase_rate():.1%}"}
+        overview = {
+            **a.overview(),
+            "repeat_purchase_rate": f"{a.repeat_purchase_rate():.1%}",
+        }
         if not overview["baskets"]:
             raise ValueError("database is empty, run the 'load' command first")
 
@@ -169,8 +187,12 @@ class _GenerateReportCommand:
 
         tables = dict(self.tables)
         tables["Strongest item pairs (lift)"] = (
-            rules[rules.antecedent < rules.consequent].head(self.top_n)
-            .assign(antecedent=lambda d: d.antecedent.str[0], consequent=lambda d: d.consequent.str[0])
+            rules[rules.antecedent < rules.consequent]
+            .head(self.top_n)
+            .assign(
+                antecedent=lambda d: d.antecedent.str[0],
+                consequent=lambda d: d.consequent.str[0],
+            )
             .round(4)
         )
 
@@ -181,8 +203,14 @@ class _GenerateReportCommand:
             self.exporter.markdown(title, overview, tables),
             self.exporter.json(overview, "overview"),
             self.exporter.csv(a.purchases_per_member(), "purchases_per_member"),
-            self.exporter.csv(self.features.member_profiles(frame), "ai_member_features"),
-            self.exporter.csv(self.features.basket_item_matrix(frame), "ai_basket_item_matrix", index=True),
+            self.exporter.csv(
+                self.features.member_profiles(frame), "ai_member_features"
+            ),
+            self.exporter.csv(
+                self.features.basket_item_matrix(frame),
+                "ai_basket_item_matrix",
+                index=True,
+            ),
         ]
         self.logger.info("report", files=len(files))
         return files
@@ -191,47 +219,65 @@ class _GenerateReportCommand:
 class IngestionPipeline:
     """Load -> clean -> store."""
 
-    def __init__(self, loader: DataLoader, cleaner: DataCleaner, writer: BasketWriter,
-                 reader: BasketReader, logger: ActivityLogger) -> None:
+    def __init__(
+        self,
+        loader: DataLoader,
+        cleaner: DataCleaner,
+        writer: BasketWriter,
+        reader: BasketReader,
+        logger: ActivityLogger,
+    ) -> None:
         self._loader, self._cleaner = loader, cleaner
         self._writer, self._reader, self._log = writer, reader, logger
         self._dispatch = CommandDispatcher()
 
     def run(self, reset: bool = False) -> IngestionResult:
-        return self._dispatch.run(_RunIngestionCommand(
-            loader=self._loader,
-            cleaner=self._cleaner,
-            writer=self._writer,
-            reader=self._reader,
-            logger=self._log,
-            reset=reset,
-        ))
+        return self._dispatch.run(
+            _RunIngestionCommand(
+                loader=self._loader,
+                cleaner=self._cleaner,
+                writer=self._writer,
+                reader=self._reader,
+                logger=self._log,
+                reset=reset,
+            )
+        )
 
 
 class BasketService:
     """Create, read, update, delete and search baskets, with an audit trail."""
 
-    def __init__(self, reader: BasketReader, writer: BasketWriter, logger: ActivityLogger) -> None:
+    def __init__(
+        self, reader: BasketReader, writer: BasketWriter, logger: ActivityLogger
+    ) -> None:
         self._reader, self._writer, self._log = reader, writer, logger
         self._dispatch = CommandDispatcher()
 
-    def add(self, member_number: int, purchase_date: date, items: Mapping[str, int]) -> Basket:
-        return self._dispatch.run(_AddBasketCommand(
-            writer=self._writer,
-            logger=self._log,
-            member_number=member_number,
-            purchase_date=purchase_date,
-            items=items,
-        ))
+    def add(
+        self, member_number: int, purchase_date: date, items: Mapping[str, int]
+    ) -> Basket:
+        return self._dispatch.run(
+            _AddBasketCommand(
+                writer=self._writer,
+                logger=self._log,
+                member_number=member_number,
+                purchase_date=purchase_date,
+                items=items,
+            )
+        )
 
     def get(self, basket_id: str) -> Basket:
         return self._dispatch.run(_GetBasketCommand(self._reader, basket_id))
 
     def search(self, criteria: SearchCriteria, limit: int | None = 50) -> list[Basket]:
-        return self._dispatch.run(_SearchBasketsCommand(self._reader, self._log, criteria, limit))
+        return self._dispatch.run(
+            _SearchBasketsCommand(self._reader, self._log, criteria, limit)
+        )
 
     def update(self, basket_id: str, items: Mapping[str, int]) -> Basket:
-        return self._dispatch.run(_UpdateBasketCommand(self._writer, self._log, basket_id, items))
+        return self._dispatch.run(
+            _UpdateBasketCommand(self._writer, self._log, basket_id, items)
+        )
 
     def delete(self, basket_id: str) -> None:
         self._dispatch.run(_DeleteBasketCommand(self._writer, self._log, basket_id))
@@ -244,11 +290,27 @@ class BasketService:
 class ReportService:
     """Runs the analytics and writes the tables, charts and dashboard."""
 
-    def __init__(self, analytics: BasketAnalytics, algorithms: AlgorithmService, features: FeatureBuilder,
-                 reader: BasketReader, visualiser: VisualisationService, exporter: ReportExporter,
-                 logger: ActivityLogger) -> None:
-        self._analytics, self._algorithms, self._features = analytics, algorithms, features
-        self._reader, self._visualiser, self._exporter, self._log = reader, visualiser, exporter, logger
+    def __init__(
+        self,
+        analytics: BasketAnalytics,
+        algorithms: AlgorithmService,
+        features: FeatureBuilder,
+        reader: BasketReader,
+        visualiser: VisualisationService,
+        exporter: ReportExporter,
+        logger: ActivityLogger,
+    ) -> None:
+        self._analytics, self._algorithms, self._features = (
+            analytics,
+            algorithms,
+            features,
+        )
+        self._reader, self._visualiser, self._exporter, self._log = (
+            reader,
+            visualiser,
+            exporter,
+            logger,
+        )
         self._dispatch = CommandDispatcher()
 
     def tables(self, top_n: int = 10) -> dict:
@@ -262,14 +324,16 @@ class ReportService:
 
     def generate(self, top_n: int = 10) -> list[Path]:
         """Write every output file and return their paths."""
-        return self._dispatch.run(_GenerateReportCommand(
-            analytics=self._analytics,
-            algorithms=self._algorithms,
-            features=self._features,
-            reader=self._reader,
-            visualiser=self._visualiser,
-            exporter=self._exporter,
-            logger=self._log,
-            top_n=top_n,
-            tables=self.tables(top_n),
-        ))
+        return self._dispatch.run(
+            _GenerateReportCommand(
+                analytics=self._analytics,
+                algorithms=self._algorithms,
+                features=self._features,
+                reader=self._reader,
+                visualiser=self._visualiser,
+                exporter=self._exporter,
+                logger=self._log,
+                top_n=top_n,
+                tables=self.tables(top_n),
+            )
+        )

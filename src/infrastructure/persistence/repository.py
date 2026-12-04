@@ -7,8 +7,16 @@ import pandas as pd
 
 from infrastructure.persistence.database import DatabaseManager
 from domain.models import (
-    BASKET, DATE, ITEM, MEMBER, QTY,
-    Basket, BasketNotFoundError, DatabaseStats, DuplicateBasketError, SearchCriteria,
+    BASKET,
+    DATE,
+    ITEM,
+    MEMBER,
+    QTY,
+    Basket,
+    BasketNotFoundError,
+    DatabaseStats,
+    DuplicateBasketError,
+    SearchCriteria,
     normalise_item_name,
 )
 
@@ -29,10 +37,16 @@ class SqliteBasketRepository:
         if self.get(basket.basket_id) is not None:
             raise DuplicateBasketError(f"basket {basket.basket_id} already exists")
         with self._db.transaction() as conn:
-            conn.execute("INSERT OR IGNORE INTO members VALUES (?)", (basket.member_number,))
+            conn.execute(
+                "INSERT OR IGNORE INTO members VALUES (?)", (basket.member_number,)
+            )
             conn.execute(
                 "INSERT INTO baskets VALUES (?, ?, ?)",
-                (basket.basket_id, basket.member_number, basket.purchase_date.isoformat()),
+                (
+                    basket.basket_id,
+                    basket.member_number,
+                    basket.purchase_date.isoformat(),
+                ),
             )
             self._write_items(conn, basket.basket_id, basket.items)
 
@@ -47,8 +61,11 @@ class SqliteBasketRepository:
             baskets = df.drop_duplicates(BASKET)
             conn.executemany(
                 "INSERT OR IGNORE INTO baskets VALUES (?, ?, ?)",
-                zip(baskets[BASKET].tolist(), baskets[MEMBER].tolist(),
-                    baskets[DATE].dt.strftime("%Y-%m-%d").tolist()),
+                zip(
+                    baskets[BASKET].tolist(),
+                    baskets[MEMBER].tolist(),
+                    baskets[DATE].dt.strftime("%Y-%m-%d").tolist(),
+                ),
             )
             conn.executemany(
                 "INSERT OR REPLACE INTO basket_items VALUES (?, ?, ?)",
@@ -61,7 +78,9 @@ class SqliteBasketRepository:
         baskets = self._to_baskets(rows)
         return baskets[0] if baskets else None
 
-    def search(self, criteria: SearchCriteria, limit: int | None = None) -> list[Basket]:
+    def search(
+        self, criteria: SearchCriteria, limit: int | None = None
+    ) -> list[Basket]:
         """Baskets matching every supplied criterion, oldest first.
 
         An item filter selects the baskets; the returned baskets still list all their items.
@@ -106,8 +125,10 @@ class SqliteBasketRepository:
         return df
 
     def stats(self) -> DatabaseStats:
-        counts = [self._db.query(f"SELECT COUNT(*) FROM {t}")[0][0]
-                  for t in ("members", "items", "baskets", "basket_items")]
+        counts = [
+            self._db.query(f"SELECT COUNT(*) FROM {t}")[0][0]
+            for t in ("members", "items", "baskets", "basket_items")
+        ]
         return DatabaseStats(*counts)
 
     # ---- Update / Delete ----------------------------------------------
@@ -116,7 +137,9 @@ class SqliteBasketRepository:
         current = self.get(basket_id)
         if current is None:
             raise BasketNotFoundError(f"basket {basket_id} not found")
-        updated = Basket(current.member_number, current.purchase_date, items)  # validates
+        updated = Basket(
+            current.member_number, current.purchase_date, items
+        )  # validates
         with self._db.transaction() as conn:
             conn.execute("DELETE FROM basket_items WHERE basket_id = ?", (basket_id,))
             self._write_items(conn, basket_id, updated.items)
@@ -124,7 +147,12 @@ class SqliteBasketRepository:
 
     def delete(self, basket_id: str) -> bool:
         with self._db.transaction() as conn:
-            return conn.execute("DELETE FROM baskets WHERE basket_id = ?", (basket_id,)).rowcount > 0
+            return (
+                conn.execute(
+                    "DELETE FROM baskets WHERE basket_id = ?", (basket_id,)
+                ).rowcount
+                > 0
+            )
 
     def clear(self) -> None:
         with self._db.transaction() as conn:
@@ -134,8 +162,13 @@ class SqliteBasketRepository:
     # ---- helpers ------------------------------------------------------
     @staticmethod
     def _ensure_items(conn, names: list[str]) -> dict[str, int]:
-        conn.executemany("INSERT OR IGNORE INTO items(name) VALUES (?)", [(n,) for n in names])
-        return {r["name"]: r["item_id"] for r in conn.execute("SELECT item_id, name FROM items")}
+        conn.executemany(
+            "INSERT OR IGNORE INTO items(name) VALUES (?)", [(n,) for n in names]
+        )
+        return {
+            r["name"]: r["item_id"]
+            for r in conn.execute("SELECT item_id, name FROM items")
+        }
 
     def _write_items(self, conn, basket_id: str, items: Mapping[str, int]) -> None:
         ids = self._ensure_items(conn, list(items))
@@ -149,6 +182,8 @@ class SqliteBasketRepository:
         grouped: dict[str, tuple[int, date, dict[str, int]]] = {}
         for r in rows:
             _, _, items = grouped.setdefault(
-                r["basket_id"], (r["member_number"], date.fromisoformat(r["purchase_date"]), {}))
+                r["basket_id"],
+                (r["member_number"], date.fromisoformat(r["purchase_date"]), {}),
+            )
             items[r["name"]] = r["quantity"]
         return [Basket(m, d, items) for m, d, items in grouped.values()]

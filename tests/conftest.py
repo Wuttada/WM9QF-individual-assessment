@@ -20,7 +20,15 @@ def raw_df():
                 "not a date",
                 "03-02-2015",
             ],
-            "itemDescription": ["Milk ", "milk", "bread", "milk", "bread", "bread", None],
+            "itemDescription": [
+                "Milk ",
+                "milk",
+                "bread",
+                "milk",
+                "bread",
+                "bread",
+                None,
+            ],
         }
     )
 

@@ -38,7 +38,6 @@ class DuplicateBasketError(BasketError):
 _WHITESPACE = re.compile(r"\s+")
 
 
-
 def normalise_item_name(name: str) -> str:
     """Single rule for item names: trimmed, single-spaced, lower case."""
     return _WHITESPACE.sub(" ", str(name)).strip().lower()
@@ -103,7 +102,10 @@ class CleaningReport:
             self.issues[issue] = self.issues.get(issue, 0) + int(count)
 
     def lines(self) -> list[str]:
-        out = [f"rows read: {self.rows_in}", f"rows kept (unique member-date-item): {self.rows_out}"]
+        out = [
+            f"rows read: {self.rows_in}",
+            f"rows kept (unique member-date-item): {self.rows_out}",
+        ]
         out += [f"{issue}: {n}" for issue, n in self.issues.items()]
         return out
 

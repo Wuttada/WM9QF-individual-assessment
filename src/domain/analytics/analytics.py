@@ -14,8 +14,9 @@ class BasketAnalytics:
         self._db = db
 
     def overview(self) -> dict[str, object]:
-        row = self._db.query_df(
-            """SELECT COUNT(*)                          AS line_items,
+        row = (
+            self._db.query_df(
+                """SELECT COUNT(*)                          AS line_items,
                       COALESCE(SUM(bi.quantity), 0)     AS total_records,
                       COUNT(DISTINCT b.member_number)   AS unique_members,
                       COUNT(DISTINCT bi.item_id)        AS unique_items,
@@ -23,9 +24,14 @@ class BasketAnalytics:
                       MIN(b.purchase_date)              AS first_date,
                       MAX(b.purchase_date)              AS last_date
                FROM basket_items bi JOIN baskets b ON b.basket_id = bi.basket_id"""
-        ).iloc[0].to_dict()
+            )
+            .iloc[0]
+            .to_dict()
+        )
         baskets, members = row["baskets"], row["unique_members"]
-        row["avg_units_per_basket"] = round(row["total_records"] / baskets, 2) if baskets else 0
+        row["avg_units_per_basket"] = (
+            round(row["total_records"] / baskets, 2) if baskets else 0
+        )
         row["avg_baskets_per_member"] = round(baskets / members, 2) if members else 0
         return {k: (v.item() if hasattr(v, "item") else v) for k, v in row.items()}
 
@@ -44,10 +50,14 @@ class BasketAnalytics:
         return self._item_ranking("ASC", n)
 
     def item_names(self) -> list[str]:
-        return self._db.query_df("SELECT name FROM items ORDER BY name")["name"].tolist()
+        return self._db.query_df("SELECT name FROM items ORDER BY name")[
+            "name"
+        ].tolist()
 
     def member_numbers(self) -> list[int]:
-        return self._db.query_df("SELECT member_number FROM members ORDER BY member_number")["member_number"].tolist()
+        return self._db.query_df(
+            "SELECT member_number FROM members ORDER BY member_number"
+        )["member_number"].tolist()
 
     def member_profiles(self) -> pd.DataFrame:
         return self._db.query_df(
@@ -196,4 +206,3 @@ class BasketAnalytics:
                ORDER BY repeat_share DESC, buyers DESC, item LIMIT ?""",
             (min_buyers, n),
         )
-

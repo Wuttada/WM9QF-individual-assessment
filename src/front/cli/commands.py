@@ -55,13 +55,18 @@ def _basket_text(b: Basket) -> str:
 class LoadCommand:
     name, help = "load", "load, clean and store the CSV in the database"
 
-    def __init__(self, pipeline_factory: Callable[[Path | None, str | None], IngestionPipeline]) -> None:
+    def __init__(
+        self, pipeline_factory: Callable[[Path | None, str | None], IngestionPipeline]
+    ) -> None:
         self._factory = pipeline_factory
 
     def configure(self, p: argparse.ArgumentParser) -> None:
         p.add_argument("--csv", type=Path, help="dataset path (default from settings)")
-        p.add_argument("--duplicates", choices=["quantity", "drop"],
-                       help="repeated member-date-item rows: merge into quantity (default) or drop")
+        p.add_argument(
+            "--duplicates",
+            choices=["quantity", "drop"],
+            help="repeated member-date-item rows: merge into quantity (default) or drop",
+        )
         p.add_argument("--reset", action="store_true", help="empty the database first")
 
     def run(self, args: argparse.Namespace, out: Output) -> None:
@@ -69,8 +74,10 @@ class LoadCommand:
         out("Cleaning report")
         out("\n".join(f"  {line}" for line in result.cleaning.lines()))
         s = result.database
-        out(f"Database now holds {s.baskets} baskets, {s.line_items} line items, "
-            f"{s.members} members, {s.items} items")
+        out(
+            f"Database now holds {s.baskets} baskets, {s.line_items} line items, "
+            f"{s.members} members, {s.items} items"
+        )
 
 
 class SummaryCommand:
@@ -88,13 +95,18 @@ class SummaryCommand:
             out("Database is empty, run 'load' first.")
             return
         out("\n".join(f"{k.replace('_', ' '):>24}: {v}" for k, v in overview.items()))
-        out(f"{'repeat purchase rate':>24}: {self._analytics.repeat_purchase_rate():.1%}")
+        out(
+            f"{'repeat purchase rate':>24}: {self._analytics.repeat_purchase_rate():.1%}"
+        )
         for heading, table in self._reports.tables(args.n).items():
             out(f"\n{heading}\n{_table(table)}")
 
 
 class ReportCommand:
-    name, help = "report", "write charts, CSV/JSON/Markdown reports, HTML dashboard and AI feature tables"
+    name, help = (
+        "report",
+        "write charts, CSV/JSON/Markdown reports, HTML dashboard and AI feature tables",
+    )
 
     def __init__(self, reports: ReportService) -> None:
         self._reports = reports
@@ -121,7 +133,9 @@ class SearchCommand:
         p.add_argument("--limit", type=int, default=20)
 
     def run(self, args: argparse.Namespace, out: Output) -> None:
-        found = self._baskets.search(SearchCriteria(args.member, args.item, args.start, args.end), args.limit)
+        found = self._baskets.search(
+            SearchCriteria(args.member, args.item, args.start, args.end), args.limit
+        )
         out("\n".join(_basket_text(b) for b in found) or "(no baskets found)")
 
 
@@ -147,10 +161,15 @@ class AddCommand:
     def configure(self, p: argparse.ArgumentParser) -> None:
         p.add_argument("--member", type=int, required=True)
         p.add_argument("--date", type=_date, required=True, metavar="YYYY-MM-DD")
-        p.add_argument("--item", type=_item, action="append", required=True, metavar="NAME[=QTY]")
+        p.add_argument(
+            "--item", type=_item, action="append", required=True, metavar="NAME[=QTY]"
+        )
 
     def run(self, args: argparse.Namespace, out: Output) -> None:
-        out("created " + _basket_text(self._baskets.add(args.member, args.date, dict(args.item))))
+        out(
+            "created "
+            + _basket_text(self._baskets.add(args.member, args.date, dict(args.item)))
+        )
 
 
 class UpdateCommand:
@@ -161,7 +180,9 @@ class UpdateCommand:
 
     def configure(self, p: argparse.ArgumentParser) -> None:
         p.add_argument("basket_id")
-        p.add_argument("--item", type=_item, action="append", required=True, metavar="NAME[=QTY]")
+        p.add_argument(
+            "--item", type=_item, action="append", required=True, metavar="NAME[=QTY]"
+        )
 
     def run(self, args: argparse.Namespace, out: Output) -> None:
         self._baskets.update(args.basket_id, dict(args.item))
@@ -194,7 +215,10 @@ class TogetherCommand:
 
     def run(self, args: argparse.Namespace, out: Output) -> None:
         rows = self._algorithms.bought_together(args.item, args.n)
-        out("\n".join(f"{name:<30} {count} baskets" for name, count in rows) or "(item not found)")
+        out(
+            "\n".join(f"{name:<30} {count} baskets" for name, count in rows)
+            or "(item not found)"
+        )
 
 
 class RecommendCommand:
@@ -204,7 +228,12 @@ class RecommendCommand:
         self._algorithms = algorithms
 
     def configure(self, p: argparse.ArgumentParser) -> None:
-        p.add_argument("--item", action="append", required=True, help="item already in the basket (repeatable)")
+        p.add_argument(
+            "--item",
+            action="append",
+            required=True,
+            help="item already in the basket (repeatable)",
+        )
         p.add_argument("-n", type=int, default=5)
 
     def run(self, args: argparse.Namespace, out: Output) -> None:

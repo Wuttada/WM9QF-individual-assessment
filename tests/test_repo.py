@@ -2,7 +2,12 @@ from datetime import date
 
 import pytest
 
-from domain.models import Basket, BasketNotFoundError, DuplicateBasketError, SearchCriteria
+from domain.models import (
+    Basket,
+    BasketNotFoundError,
+    DuplicateBasketError,
+    SearchCriteria,
+)
 
 
 def test_import_is_idempotent(repo, clean):

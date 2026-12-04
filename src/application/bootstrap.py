@@ -10,8 +10,18 @@ from domain.analytics.analytics import BasketAnalytics
 from domain.analytics.features import FeatureBuilder
 from domain.cleaning.cleaner import BasketDataCleaner, default_steps
 from domain.cleaning.loader import CsvDataLoader
-from front.cli.commands import (AddCommand, DeleteCommand, LoadCommand, RecommendCommand, ReportCommand,
-                                SearchCommand, ShowCommand, SummaryCommand, TogetherCommand, UpdateCommand)
+from front.cli.commands import (
+    AddCommand,
+    DeleteCommand,
+    LoadCommand,
+    RecommendCommand,
+    ReportCommand,
+    SearchCommand,
+    ShowCommand,
+    SummaryCommand,
+    TogetherCommand,
+    UpdateCommand,
+)
 from front.cli.ui import UserInterface
 from infrastructure.config.settings import Settings
 from infrastructure.observability.activity_log import ActivityLogger
@@ -42,26 +52,50 @@ def build_services(settings: Settings | None = None) -> Services:
     db = DatabaseManager(settings.db_path)
     repo = SqliteBasketRepository(db)
 
-    def pipeline(source: Path | IO[bytes] | None = None, duplicates: str | None = None) -> IngestionPipeline:
+    def pipeline(
+        source: Path | IO[bytes] | None = None, duplicates: str | None = None
+    ) -> IngestionPipeline:
         policy = duplicates or settings.duplicate_policy
         cleaner = BasketDataCleaner(default_steps(policy))
-        return IngestionPipeline(CsvDataLoader(source or settings.csv_path), cleaner, repo, repo, logger)
+        return IngestionPipeline(
+            CsvDataLoader(source or settings.csv_path), cleaner, repo, repo, logger
+        )
 
     analytics = BasketAnalytics(db)
     algorithms = AlgorithmService(repo, settings.min_support)
-    reports = ReportService(analytics, algorithms, FeatureBuilder(), repo,
-                            VisualisationService(settings.output_dir),
-                            ReportExporter(settings.output_dir), logger)
-    return Services(settings, db, analytics, algorithms, BasketService(repo, repo, logger),
-                    reports, logger, pipeline)
+    reports = ReportService(
+        analytics,
+        algorithms,
+        FeatureBuilder(),
+        repo,
+        VisualisationService(settings.output_dir),
+        ReportExporter(settings.output_dir),
+        logger,
+    )
+    return Services(
+        settings,
+        db,
+        analytics,
+        algorithms,
+        BasketService(repo, repo, logger),
+        reports,
+        logger,
+        pipeline,
+    )
 
 
 def build_ui(settings: Settings | None = None) -> UserInterface:
     s = build_services(settings)
     commands = [
-        LoadCommand(s.pipeline), SummaryCommand(s.analytics, s.reports), ReportCommand(s.reports),
-        SearchCommand(s.baskets), ShowCommand(s.baskets), AddCommand(s.baskets),
-        UpdateCommand(s.baskets), DeleteCommand(s.baskets),
-        TogetherCommand(s.algorithms), RecommendCommand(s.algorithms),
+        LoadCommand(s.pipeline),
+        SummaryCommand(s.analytics, s.reports),
+        ReportCommand(s.reports),
+        SearchCommand(s.baskets),
+        ShowCommand(s.baskets),
+        AddCommand(s.baskets),
+        UpdateCommand(s.baskets),
+        DeleteCommand(s.baskets),
+        TogetherCommand(s.algorithms),
+        RecommendCommand(s.algorithms),
     ]
     return UserInterface(commands, s.logger)

@@ -61,7 +61,9 @@ def lift_analysis(
         columns=encoder.columns_,
     ).astype(bool)
 
-    frequent = apriori(basket_item, min_support=min_support, use_colnames=True, max_len=max_len)
+    frequent = apriori(
+        basket_item, min_support=min_support, use_colnames=True, max_len=max_len
+    )
     if frequent.empty:
         return pd.DataFrame(columns=cols)
 
@@ -69,18 +71,22 @@ def lift_analysis(
     if rules.empty:
         return pd.DataFrame(columns=cols)
 
-    out = rules[[
-        "antecedents",
-        "consequents",
-        "support",
-        "antecedent support",
-        "consequent support",
-        "confidence",
-        "lift",
-    ]].rename(columns={
-        "antecedent support": "antecedent_support",
-        "consequent support": "consequent_support",
-    })
+    out = rules[
+        [
+            "antecedents",
+            "consequents",
+            "support",
+            "antecedent support",
+            "consequent support",
+            "confidence",
+            "lift",
+        ]
+    ].rename(
+        columns={
+            "antecedent support": "antecedent_support",
+            "consequent support": "consequent_support",
+        }
+    )
     out["antecedent"] = out["antecedents"].map(lambda items: tuple(sorted(items)))
     out["consequent"] = out["consequents"].map(lambda items: tuple(sorted(items)))
     return out[cols].sort_values("lift", ascending=False).reset_index(drop=True)
@@ -89,7 +95,9 @@ def lift_analysis(
 def build_graph(lift_df: pd.DataFrame, min_lift: float = 1.0) -> nx.Graph:
     """Undirected graph of single-item rules; lift is symmetric so each pair appears once."""
     single = (lift_df.antecedent.str.len() == 1) & (lift_df.consequent.str.len() == 1)
-    pairs = lift_df[single & (lift_df.lift >= min_lift) & (lift_df.antecedent < lift_df.consequent)]
+    pairs = lift_df[
+        single & (lift_df.lift >= min_lift) & (lift_df.antecedent < lift_df.consequent)
+    ]
     g = nx.Graph()
     for r in pairs.itertuples():
         g.add_node(r.antecedent[0], support=r.antecedent_support)
@@ -122,36 +130,69 @@ def plot_graph_interactive(g: nx.Graph, path: str | None = None) -> go.Figure:
 
     # One trace per edge so width can scale with lift
     for a, b, d in g.edges(data=True):
-        fig.add_trace(go.Scatter(
-            x=[pos[a][0], pos[b][0]], y=[pos[a][1], pos[b][1]], mode="lines",
-            line=dict(width=max(0.0, (d["lift"] - 0.9) * 8), color="rgba(120,120,120,0.45)"),
-            hoverinfo="skip", showlegend=False))
+        fig.add_trace(
+            go.Scatter(
+                x=[pos[a][0], pos[b][0]],
+                y=[pos[a][1], pos[b][1]],
+                mode="lines",
+                line=dict(
+                    width=max(0.0, (d["lift"] - 0.9) * 8),
+                    color="rgba(120,120,120,0.45)",
+                ),
+                hoverinfo="skip",
+                showlegend=False,
+            )
+        )
 
     # Invisible midpoints give edges a hover tooltip
     mids = [(a, b, d) for a, b, d in g.edges(data=True)]
-    fig.add_trace(go.Scatter(
-        x=[(pos[a][0] + pos[b][0]) / 2 for a, b, _ in mids],
-        y=[(pos[a][1] + pos[b][1]) / 2 for a, b, _ in mids],
-        mode="markers", marker=dict(size=8, opacity=0), showlegend=False,
-        hovertext=[f"<b>{a} + {b}</b><br>lift {d['lift']:.2f}<br>support {d['support']:.2%}"
-                   for a, b, d in mids],
-        hoverinfo="text"))
+    fig.add_trace(
+        go.Scatter(
+            x=[(pos[a][0] + pos[b][0]) / 2 for a, b, _ in mids],
+            y=[(pos[a][1] + pos[b][1]) / 2 for a, b, _ in mids],
+            mode="markers",
+            marker=dict(size=8, opacity=0),
+            showlegend=False,
+            hovertext=[
+                f"<b>{a} + {b}</b><br>lift {d['lift']:.2f}<br>support {d['support']:.2%}"
+                for a, b, d in mids
+            ],
+            hoverinfo="text",
+        )
+    )
 
     def node_text(n: str) -> str:
         nbrs = sorted(g[n].items(), key=lambda kv: -kv[1]["lift"])[:10]
         lines = "<br>".join(f"{m}: lift {d['lift']:.2f}" for m, d in nbrs)
         return f"<b>{n}</b><br>in {g.nodes[n]['support']:.1%} of baskets<br>{g.degree(n)} links<br>{lines}"
 
-    fig.add_trace(go.Scatter(
-        x=[pos[n][0] for n in g], y=[pos[n][1] for n in g],
-        mode="markers+text", text=list(g), textposition="top center", textfont_size=9,
-        marker=dict(size=[8 + g.nodes[n]["support"] * 250 for n in g], color="#4c78a8",
-                    line=dict(width=1, color="white")),
-        hovertext=[node_text(n) for n in g], hoverinfo="text", showlegend=False))
+    fig.add_trace(
+        go.Scatter(
+            x=[pos[n][0] for n in g],
+            y=[pos[n][1] for n in g],
+            mode="markers+text",
+            text=list(g),
+            textposition="top center",
+            textfont_size=9,
+            marker=dict(
+                size=[8 + g.nodes[n]["support"] * 250 for n in g],
+                color="#4c78a8",
+                line=dict(width=1, color="white"),
+            ),
+            hovertext=[node_text(n) for n in g],
+            hoverinfo="text",
+            showlegend=False,
+        )
+    )
 
-    fig.update_layout(title="Item association network (node size = support, edge width = lift)",
-                      template="plotly_white", hovermode="closest", height=800,
-                      xaxis=dict(visible=False), yaxis=dict(visible=False))
+    fig.update_layout(
+        title="Item association network (node size = support, edge width = lift)",
+        template="plotly_white",
+        hovermode="closest",
+        height=800,
+        xaxis=dict(visible=False),
+        yaxis=dict(visible=False),
+    )
     if path:
         fig.write_html(path)
     return fig

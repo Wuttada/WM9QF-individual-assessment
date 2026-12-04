@@ -13,19 +13,29 @@ from infrastructure.observability.activity_log import ActivityLogger
 
 
 class UserInterface:
-    def __init__(self, commands: Sequence[Command], logger: ActivityLogger,
-                 out: Output = print, read: Callable[[str], str] = input) -> None:
+    def __init__(
+        self,
+        commands: Sequence[Command],
+        logger: ActivityLogger,
+        out: Output = print,
+        read: Callable[[str], str] = input,
+    ) -> None:
         self._commands = {c.name: c for c in commands}
         self._log, self._out, self._read = logger, out, read
         self._parser = self._build_parser(commands)
 
     @staticmethod
     def _build_parser(commands: Sequence[Command]) -> argparse.ArgumentParser:
-        parser = argparse.ArgumentParser(prog="basket", description="Supermarket basket management")
+        parser = argparse.ArgumentParser(
+            prog="basket", description="Supermarket basket management"
+        )
         sub = parser.add_subparsers(dest="command", metavar="COMMAND")
         for c in commands:
             c.configure(sub.add_parser(c.name, help=c.help, description=c.help))
-        sub.add_parser("shell", help="interactive prompt; type commands without the 'basket' prefix")
+        sub.add_parser(
+            "shell",
+            help="interactive prompt; type commands without the 'basket' prefix",
+        )
         return parser
 
     def run(self, argv: Sequence[str]) -> int:
@@ -48,7 +58,11 @@ class UserInterface:
             return 1
 
     def _shell(self) -> int:
-        self._out("Basket management. Commands: " + ", ".join(self._commands) + ". 'help' or 'quit'.")
+        self._out(
+            "Basket management. Commands: "
+            + ", ".join(self._commands)
+            + ". 'help' or 'quit'."
+        )
         while True:
             try:
                 line = self._read("basket> ").strip()

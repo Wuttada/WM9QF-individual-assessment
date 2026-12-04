@@ -24,9 +24,15 @@ class CsvDataLoader:
         # Everything is read as text so the cleaner, not read_csv, decides what is invalid
         try:
             df = pd.read_csv(self._source, dtype=str)
-        except (pd.errors.ParserError, pd.errors.EmptyDataError, UnicodeDecodeError) as exc:
+        except (
+            pd.errors.ParserError,
+            pd.errors.EmptyDataError,
+            UnicodeDecodeError,
+        ) as exc:
             raise DataValidationError(f"not a readable CSV file: {exc}") from exc
         missing = [c for c in REQUIRED_COLUMNS if c not in df.columns]
         if missing:
-            raise DataValidationError(f"missing required column(s): {', '.join(missing)}")
+            raise DataValidationError(
+                f"missing required column(s): {', '.join(missing)}"
+            )
         return df[list(REQUIRED_COLUMNS)]

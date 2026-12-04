@@ -20,7 +20,15 @@ counts baskets, so it is unaffected by the choice.
 import pandas as pd
 
 from domain.interfaces import CleaningStep
-from domain.models import BASKET, DATE, ITEM, MEMBER, QTY, CleaningReport, normalise_item_name
+from domain.models import (
+    BASKET,
+    DATE,
+    ITEM,
+    MEMBER,
+    QTY,
+    CleaningReport,
+    normalise_item_name,
+)
 
 
 class DropMissingValues:
@@ -58,7 +66,9 @@ class ParseDates:
         # Second chance for other day-first spellings (e.g. 5/1/2015) before giving up
         retry = parsed.isna()
         if retry.any():
-            parsed[retry] = pd.to_datetime(raw[retry], format="mixed", dayfirst=True, errors="coerce")
+            parsed[retry] = pd.to_datetime(
+                raw[retry], format="mixed", dayfirst=True, errors="coerce"
+            )
         bad = parsed.isna()
         report.record("rows dropped: unparseable date", bad.sum())
         out = df[~bad].copy()
@@ -72,7 +82,9 @@ class NormaliseItemNames:
     def apply(self, df: pd.DataFrame, report: CleaningReport) -> pd.DataFrame:
         original = df[ITEM].astype(str)
         cleaned = original.map(normalise_item_name)
-        report.record("item names normalised (case/whitespace)", (original != cleaned).sum())
+        report.record(
+            "item names normalised (case/whitespace)", (original != cleaned).sum()
+        )
         out = df.copy()
         out[ITEM] = cleaned
         return out
@@ -82,8 +94,14 @@ class MergeDuplicatesAsQuantity:
     name = "duplicates (merge into quantity)"
 
     def apply(self, df: pd.DataFrame, report: CleaningReport) -> pd.DataFrame:
-        out = df.groupby([MEMBER, DATE, ITEM], as_index=False).size().rename(columns={"size": QTY})
-        report.record("duplicate member-date-item rows merged into quantity", len(df) - len(out))
+        out = (
+            df.groupby([MEMBER, DATE, ITEM], as_index=False)
+            .size()
+            .rename(columns={"size": QTY})
+        )
+        report.record(
+            "duplicate member-date-item rows merged into quantity", len(df) - len(out)
+        )
         return out
 
 
@@ -114,7 +132,9 @@ DUPLICATE_POLICIES: dict[str, type] = {
 
 def default_steps(duplicate_policy: str = "quantity") -> list[CleaningStep]:
     if duplicate_policy not in DUPLICATE_POLICIES:
-        raise ValueError(f"unknown duplicate policy '{duplicate_policy}', use one of {sorted(DUPLICATE_POLICIES)}")
+        raise ValueError(
+            f"unknown duplicate policy '{duplicate_policy}', use one of {sorted(DUPLICATE_POLICIES)}"
+        )
     return [
         DropMissingValues((MEMBER, DATE, ITEM)),
         ValidateMemberNumbers(),

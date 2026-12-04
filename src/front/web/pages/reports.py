@@ -7,7 +7,9 @@ from front.web.app_context import require_data
 services = require_data()
 
 st.title("Reports")
-st.caption("Write the charts, HTML dashboard, Markdown report and AI-ready tables to the `output/` folder.")
+st.caption(
+    "Write the charts, HTML dashboard, Markdown report and AI-ready tables to the `output/` folder."
+)
 
 top_n = st.number_input("Top N", 5, 30, 10)
 if st.button("Generate reports", type="primary", icon=":material/description:"):
@@ -17,15 +19,26 @@ if st.button("Generate reports", type="primary", icon=":material/description:"):
 files: list[Path] = st.session_state.get("report_files", [])
 if files:
     charts = [f for f in files if f.suffix == ".png"]
-    downloads = {"dashboard.html": "text/html", "report.md": "text/markdown", "overview.json": "application/json",
-                 "purchases_per_member.csv": "text/csv", "ai_member_features.csv": "text/csv",
-                 "ai_basket_item_matrix.csv": "text/csv"}
+    downloads = {
+        "dashboard.html": "text/html",
+        "report.md": "text/markdown",
+        "overview.json": "application/json",
+        "purchases_per_member.csv": "text/csv",
+        "ai_member_features.csv": "text/csv",
+        "ai_basket_item_matrix.csv": "text/csv",
+    }
     st.subheader("Downloads")
     with st.container(horizontal=True):
         for f in files:
             if f.name in downloads:
-                st.download_button(f.name, f.read_bytes(), file_name=f.name, mime=downloads[f.name],
-                                   on_click="ignore", icon=":material/download:")
+                st.download_button(
+                    f.name,
+                    f.read_bytes(),
+                    file_name=f.name,
+                    mime=downloads[f.name],
+                    on_click="ignore",
+                    icon=":material/download:",
+                )
     st.subheader("Charts")
     for left, right in zip(charts[::2], charts[1::2] + [None]):
         cols = st.columns(2)

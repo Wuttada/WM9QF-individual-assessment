@@ -7,8 +7,10 @@ from front.web.app_context import SAMPLE_CSV, get_services
 services = get_services()
 
 st.title("Upload data")
-st.caption("Load a supermarket CSV with the columns `Member_number`, `Date` (dd-mm-yyyy) and `itemDescription`. "
-           "It is cleaned, validated and stored in the SQLite database used by the other pages.")
+st.caption(
+    "Load a supermarket CSV with the columns `Member_number`, `Date` (dd-mm-yyyy) and `itemDescription`. "
+    "It is cleaned, validated and stored in the SQLite database used by the other pages."
+)
 
 uploaded = st.file_uploader("CSV file", type="csv")
 
@@ -16,36 +18,54 @@ with st.container(horizontal=True, vertical_alignment="bottom"):
     policy = st.segmented_control(
         "Repeated member-date-item rows",
         ["quantity", "drop"],
-        format_func={"quantity": "Merge into quantity", "drop": "Drop as duplicates"}.get,
+        format_func={
+            "quantity": "Merge into quantity",
+            "drop": "Drop as duplicates",
+        }.get,
         default="quantity",
         required=True,
         help="The file has no quantity column, so a repeated row is either a double entry or two units bought.",
     )
-    reset = st.toggle("Replace existing data", value=True,
-                      help="Off = add to what is already in the database.")
+    reset = st.toggle(
+        "Replace existing data",
+        value=True,
+        help="Off = add to what is already in the database.",
+    )
 
 if uploaded is not None:
     try:
         st.caption("Preview of the uploaded file")
-        st.dataframe(pd.read_csv(uploaded, nrows=5, dtype=str), hide_index=True, alt="First rows of the uploaded CSV")
+        st.dataframe(
+            pd.read_csv(uploaded, nrows=5, dtype=str),
+            hide_index=True,
+            alt="First rows of the uploaded CSV",
+        )
     except (pd.errors.ParserError, pd.errors.EmptyDataError, UnicodeDecodeError) as exc:
         st.error(str(exc), title="This is not a readable CSV file")
 
 load_uploaded = load_sample = False
 with st.container(horizontal=True):
-    load_uploaded = st.button("Load uploaded file", type="primary", icon=":material/database_upload:",
-                              disabled=uploaded is None)
+    load_uploaded = st.button(
+        "Load uploaded file",
+        type="primary",
+        icon=":material/database_upload:",
+        disabled=uploaded is None,
+    )
     load_sample = st.button("Load bundled sample dataset", icon=":material/dataset:")
 
 if load_uploaded or load_sample:
     try:
         with st.spinner("Cleaning and loading..."):
-            result = services.pipeline(uploaded if load_uploaded else SAMPLE_CSV, policy).run(reset=reset)
+            result = services.pipeline(
+                uploaded if load_uploaded else SAMPLE_CSV, policy
+            ).run(reset=reset)
     except (BasketError, ValueError, FileNotFoundError) as exc:
         st.error(str(exc), title="Could not load the data")
     else:
         db, cleaning = result.database, result.cleaning
-        st.success("The data is in the database. Explore it from the sidebar.", title="Loaded")
+        st.success(
+            "The data is in the database. Explore it from the sidebar.", title="Loaded"
+        )
         with st.container(horizontal=True):
             st.metric("Rows read", f"{cleaning.rows_in:,}", border=True)
             st.metric("Line items kept", f"{cleaning.rows_out:,}", border=True)
@@ -64,10 +84,14 @@ n_baskets = services.analytics.overview()["baskets"]
 
 @st.dialog("Clear the database?")
 def confirm_clear() -> None:
-    st.write(f"This permanently deletes all {n_baskets:,} baskets, members and items. "
-             "Reports already written to `output/` are not touched.")
+    st.write(
+        f"This permanently deletes all {n_baskets:,} baskets, members and items. "
+        "Reports already written to `output/` are not touched."
+    )
     with st.container(horizontal=True):
-        if st.button("Yes, delete everything", type="primary", icon=":material/delete_forever:"):
+        if st.button(
+            "Yes, delete everything", type="primary", icon=":material/delete_forever:"
+        ):
             services.baskets.clear_all()
             st.rerun()
         if st.button("Cancel"):

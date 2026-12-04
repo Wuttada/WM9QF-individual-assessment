@@ -25,7 +25,9 @@ def test_recommend_uses_rules():
         for index in range(1, 7)
         for item in (["a", "b"] if index <= 4 else ["a"] if index == 5 else ["c"])
     ]
-    frame = pd.DataFrame(rows, columns=[BASKET, "Member_number", "Date", "itemDescription", "quantity"])
+    frame = pd.DataFrame(
+        rows, columns=[BASKET, "Member_number", "Date", "itemDescription", "quantity"]
+    )
 
     class Reader:
         def to_frame(self):

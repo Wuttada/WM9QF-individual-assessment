@@ -24,6 +24,7 @@ class InvertedIndex:
     """
     Count number of baskets containing items, and co-occurrences.
     """
+
     def __init__(self, frame: pd.DataFrame) -> None:
         self._baskets_of: dict[str, set[str]] = defaultdict(set)
         self._items_of: dict[str, set[str]] = defaultdict(set)
@@ -53,7 +54,7 @@ class InvertedIndex:
 def top_k(counts: Counter, k: int) -> list[tuple[str, int]]:
     """
     Extract top k items by count using heapq for efficiency.
-    Return a list with the n smallest elements from the dataset defined by iterable. 
+    Return a list with the n smallest elements from the dataset defined by iterable.
     """
     # Ties broken alphabetically so results are deterministic
     return heapq.nsmallest(k, counts.items(), key=lambda kv: (-kv[1], kv[0]))
@@ -64,6 +65,7 @@ class AlgorithmService:
     Service for analytics algorithms.
     Contains lift analysis and recommendations based on baskets co-occurrences.
     """
+
     def __init__(self, reader: BasketReader, min_support: float = 0.001) -> None:
         self._reader = reader
         self._min_support = min_support
@@ -71,19 +73,23 @@ class AlgorithmService:
     def _reader_to_frame(self) -> pd.DataFrame:
         frame = self._reader.to_frame()
         if not isinstance(frame, pd.DataFrame):
-            raise TypeError(f"BasketReader.to_frame() must return a pandas DataFrame, got {type(frame)!r}")
+            raise TypeError(
+                f"BasketReader.to_frame() must return a pandas DataFrame, got {type(frame)!r}"
+            )
         if frame.empty:
             return pd.DataFrame(columns=[BASKET, ITEM])
         return frame
 
-    def association_rules(self, max_len: int = 3, min_support: float | None = None) -> pd.DataFrame:
+    def association_rules(
+        self, max_len: int = 3, min_support: float | None = None
+    ) -> pd.DataFrame:
         frame = self._reader_to_frame()
         return lift_analysis(
-            frame, 
-            min_support=min_support or self._min_support, 
+            frame,
+            min_support=min_support or self._min_support,
             max_len=max_len,
             basket_cols=(BASKET,),
-            item_col=ITEM
+            item_col=ITEM,
         )
 
     def basket_lift_graph_networks(self, min_support: float):
@@ -93,7 +99,9 @@ class AlgorithmService:
         return plot_graph_interactive(graph)
 
     def bought_together(self, item: str, k: int = 10) -> list[tuple[str, int]]:
-        return InvertedIndex(self._reader_to_frame()).co_occurring(normalise_item_name(item), k)
+        return InvertedIndex(self._reader_to_frame()).co_occurring(
+            normalise_item_name(item), k
+        )
 
     def recommend(self, basket_items: Iterable[str], k: int = 5) -> pd.DataFrame:
         """Items to suggest for a partial basket, best (highest lift, then confidence) first."""
@@ -101,9 +109,14 @@ class AlgorithmService:
         rules = self.association_rules(max_len=2)
         if rules.empty:
             return pd.DataFrame(columns=["item", "because", "confidence", "lift"])
-        rules = rules[rules.antecedent.map(lambda a: a[0] in have)
-                      & ~rules.consequent.map(lambda c: c[0] in have)]
-        best = (rules.assign(item=rules.consequent.str[0], because=rules.antecedent.str[0])
-                .sort_values(["lift", "confidence"], ascending=False)
-                .drop_duplicates("item").head(k))
+        rules = rules[
+            rules.antecedent.map(lambda a: a[0] in have)
+            & ~rules.consequent.map(lambda c: c[0] in have)
+        ]
+        best = (
+            rules.assign(item=rules.consequent.str[0], because=rules.antecedent.str[0])
+            .sort_values(["lift", "confidence"], ascending=False)
+            .drop_duplicates("item")
+            .head(k)
+        )
         return best[["item", "because", "confidence", "lift"]].reset_index(drop=True)

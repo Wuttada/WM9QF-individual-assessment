@@ -37,23 +37,37 @@ class VisualisationService:
     def basket_size(self, sizes: pd.DataFrame) -> Path:
         fig, ax = self._figure(7, 4)
         ax.bar(sizes["n_items"], sizes["baskets"], color=_COLOUR)
-        ax.set(title="Basket size distribution", xlabel="Distinct items in basket", ylabel="Baskets")
+        ax.set(
+            title="Basket size distribution",
+            xlabel="Distinct items in basket",
+            ylabel="Baskets",
+        )
         return self._save(fig, "basket_size.png")
 
     def member_activity(self, members: pd.DataFrame) -> Path:
         fig, ax = self._figure(7, 4)
-        ax.hist(members["baskets"], bins=range(1, int(members["baskets"].max()) + 2), color=_COLOUR, align="left")
+        ax.hist(
+            members["baskets"],
+            bins=range(1, int(members["baskets"].max()) + 2),
+            color=_COLOUR,
+            align="left",
+        )
         ax.set(title="Shopping trips per member", xlabel="Baskets", ylabel="Members")
         return self._save(fig, "member_activity.png")
 
     def top_rules(self, rules: pd.DataFrame, n: int = 10) -> Path:
         """Strongest item pairs by lift (each pair once, since lift is symmetric)."""
         pairs = rules[(rules.antecedent < rules.consequent)].head(n)
-        labels = [f"{a[0]} + {c[0]}" for a, c in zip(pairs.antecedent, pairs.consequent)]
+        labels = [
+            f"{a[0]} + {c[0]}" for a, c in zip(pairs.antecedent, pairs.consequent)
+        ]
         fig, ax = self._figure(9, 5)
         ax.barh(labels[::-1], pairs["lift"][::-1], color=_COLOUR)
         ax.axvline(1, color="grey", linestyle="--", linewidth=1)
-        ax.set(title="Items bought together more than chance (lift)", xlabel="Lift (1 = independent)")
+        ax.set(
+            title="Items bought together more than chance (lift)",
+            xlabel="Lift (1 = independent)",
+        )
         return self._save(fig, "top_lift_pairs.png")
 
     @staticmethod
