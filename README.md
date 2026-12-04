@@ -87,3 +87,19 @@ The Insights page (`src/front/web/pages/insights.py`) now includes:
 * sticky control selections (`min_support`, selected basket items, selected item)
 * KPI strip for pair rules, participating items and top lift
 * robust empty-state messaging for tables/charts/network visualisation
+
+## Insights UX roadmap (Phase 2)
+
+Current status for the Insights page:
+
+* ✅ added an "Advanced metrics and lift guide" expander for first-time users
+* ✅ added helper-level render-state tests for empty items, pair-rules and network states
+* ✅ added lift interpretation guidance in-page with clear threshold language
+* ✅ reviewed chart/table `alt` text and section copy for consistent accessibility wording
+
+Acceptance checks for this phase:
+
+* `uv run ruff check src/front/web/insights_helpers.py src/front/web/pages/insights.py tests/test_insights_logic.py`
+* `uv run pytest -q tests/test_insights_logic.py`
+* `uv run pytest -q`
+* complete `docs/04_streamlit_smoke_test.md` for the Insights page

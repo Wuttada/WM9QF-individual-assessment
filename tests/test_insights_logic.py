@@ -1,10 +1,15 @@
 import pandas as pd
 
 from front.web.insights_helpers import (
+    co_purchase_state_message,
     data_version_from_overview,
     item_pair_kpis,
     item_pairs_table,
+    lift_strength_label,
     lift_graph_figure_or_none,
+    network_state_message,
+    pair_rules_state_message,
+    recommendation_state_message,
     selected_items_key,
 )
 
@@ -59,6 +64,148 @@ def test_item_pairs_table_returns_expected_columns_for_empty_rules():
 
 def test_item_pair_kpis_for_empty_rules():
     assert item_pair_kpis(pd.DataFrame()) == (0, 0, None)
+
+
+def test_lift_strength_label_for_none():
+    assert lift_strength_label(None) == "No qualifying pair rules yet."
+
+
+def test_lift_strength_label_boundaries():
+    assert lift_strength_label(0.9) == "Below 1.0: items co-occur less than chance."
+    assert lift_strength_label(1.0) == "1.0-1.2: weak positive association."
+    assert lift_strength_label(1.2) == "1.2-1.8: moderate positive association."
+    assert lift_strength_label(1.8) == "1.8+: strong positive association."
+
+
+def test_recommendation_state_message_no_items():
+    assert recommendation_state_message([], []) == "No items available yet."
+
+
+def test_recommendation_state_message_no_selection():
+    assert (
+        recommendation_state_message(["milk"], [])
+        == "Pick basket items to see recommendations."
+    )
+
+
+def test_recommendation_state_message_with_selection():
+    assert recommendation_state_message(["milk"], ["milk"]) is None
+
+
+def test_co_purchase_state_message_no_items():
+    assert co_purchase_state_message([], None) == "No items available yet."
+
+
+def test_co_purchase_state_message_no_item_selected():
+    assert (
+        co_purchase_state_message(["milk"], None)
+        == "Choose an item to see co-purchase counts."
+    )
+
+
+def test_co_purchase_state_message_with_selected_item():
+    assert co_purchase_state_message(["milk"], "milk") is None
+
+
+def test_pair_rules_state_message_when_rules_empty():
+    message = pair_rules_state_message(pd.DataFrame(), pd.DataFrame())
+    assert (
+        message
+        == "No association rules found at this support threshold. Try a lower minimum support."
+    )
+
+
+def test_pair_rules_state_message_when_only_multi_item_rules_remain():
+    rules = pd.DataFrame(
+        [
+            {
+                "antecedent": ("bread", "milk"),
+                "consequent": ("eggs",),
+                "support": 0.08,
+                "confidence": 0.4,
+                "lift": 1.3,
+            }
+        ]
+    )
+    pairs = item_pairs_table(rules)
+    message = pair_rules_state_message(rules, pairs)
+    assert (
+        message
+        == "No single-item pairs available at this threshold. Try a lower minimum support."
+    )
+
+
+def test_pair_rules_state_message_when_pairs_exist():
+    rules = pd.DataFrame(
+        [
+            {
+                "antecedent": ("bread",),
+                "consequent": ("milk",),
+                "support": 0.2,
+                "confidence": 0.5,
+                "lift": 1.2,
+            }
+        ]
+    )
+    pairs = item_pairs_table(rules)
+    assert pair_rules_state_message(rules, pairs) is None
+
+
+def test_network_state_message_when_rules_empty():
+    message = network_state_message(pd.DataFrame(), None)
+    assert (
+        message
+        == "No association rules found at this support threshold. Try a lower minimum support."
+    )
+
+
+def test_network_state_message_when_graph_missing_but_rules_exist():
+    rules = pd.DataFrame(
+        [
+            {
+                "antecedent": ("bread",),
+                "consequent": ("milk",),
+                "support": 0.2,
+                "confidence": 0.5,
+                "lift": 0.95,
+            }
+        ]
+    )
+    message = network_state_message(rules, None)
+    assert (
+        message
+        == "No network to draw from the current rules. Try a lower minimum support."
+    )
+
+
+def test_network_state_message_when_graph_exists():
+    rules = pd.DataFrame(
+        [
+            {
+                "antecedent": ("bread",),
+                "consequent": ("milk",),
+                "support": 0.2,
+                "confidence": 0.5,
+                "lift": 1.2,
+            }
+        ]
+    )
+    graph = lift_graph_figure_or_none(
+        pd.DataFrame(
+            [
+                {
+                    "antecedent": ("bread",),
+                    "consequent": ("milk",),
+                    "support": 0.2,
+                    "antecedent_support": 0.4,
+                    "consequent_support": 0.5,
+                    "confidence": 0.5,
+                    "lift": 1.2,
+                }
+            ]
+        )
+    )
+    assert network_state_message(rules, graph) is None
 
 
 def test_item_pairs_table_builds_ranked_pairs():
@@ -180,6 +327,29 @@ def test_item_pairs_table_with_zero_limit_returns_empty_with_columns():
         ]
     )
     pairs = item_pairs_table(rules, limit=0)
+    assert pairs.empty
+    assert pairs.columns.tolist() == [
+        "item_a",
+        "item_b",
+        "support",
+        "confidence",
+        "lift",
+    ]
+
+
+def test_item_pairs_table_with_negative_limit_returns_empty_with_columns():
+    rules = pd.DataFrame(
+        [
+            {
+                "antecedent": ("bread",),
+                "consequent": ("milk",),
+                "support": 0.2,
+                "confidence": 0.5,
+                "lift": 1.2,
+            }
+        ]
+    )
+    pairs = item_pairs_table(rules, limit=-1)
     assert pairs.empty
     assert pairs.columns.tolist() == [
         "item_a",

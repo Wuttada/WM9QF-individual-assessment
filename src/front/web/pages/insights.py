@@ -3,10 +3,15 @@ import streamlit as st
 
 from front.web.app_context import require_data
 from front.web.insights_helpers import (
+    co_purchase_state_message,
     data_version_from_overview,
     item_pair_kpis,
     item_pairs_table,
     lift_graph_figure_or_none,
+    lift_strength_label,
+    network_state_message,
+    pair_rules_state_message,
+    recommendation_state_message,
     selected_items_key,
 )
 
@@ -82,11 +87,21 @@ with st.container(border=True):
     kpi_a.metric("Pair rules", pair_count)
     kpi_b.metric("Items in pairs", item_count)
     kpi_c.metric("Top lift", "—" if top_lift is None else f"{top_lift:.2f}")
+    with st.expander("Advanced metrics and lift guide"):
+        st.caption(
+            "Lift compares observed co-purchase frequency against random chance. "
+            "Values above 1 indicate positive association."
+        )
+        st.write(f"Current top-lift interpretation: {lift_strength_label(top_lift)}")
+        st.caption(
+            "Tip: lower minimum support to surface rarer but potentially stronger pairs."
+        )
 
     pairs = item_pairs_table(rules, limit=20)
-    if pairs.empty:
+    pair_hint = pair_rules_state_message(rules, pairs)
+    if pair_hint:
         st.info(
-            "No item pairs match this support threshold. Try a lower minimum support.",
+            pair_hint,
             icon=":material/filter_alt_off:",
         )
     else:
@@ -115,10 +130,9 @@ with left, st.container(border=True):
             hide_index=True,
             alt="Recommended items with confidence and lift",
         )
-    elif items:
-        st.caption("Pick basket items to see recommendations.")
-    elif not items:
-        st.caption("No items available yet.")
+    recommendation_hint = recommendation_state_message(items, chosen)
+    if recommendation_hint:
+        st.caption(recommendation_hint)
 with right, st.container(border=True):
     st.subheader("Bought with this item")
     st.caption("Choose a single item to see its most frequent companions.")
@@ -142,18 +156,18 @@ with right, st.container(border=True):
             sort="-baskets",
             alt=f"Items most often bought together with {item}",
         )
-    elif items:
-        st.caption("Choose an item to see co-purchase counts.")
-    elif not items:
-        st.caption("No items available yet.")
+    co_purchase_hint = co_purchase_state_message(items, item)
+    if co_purchase_hint:
+        st.caption(co_purchase_hint)
 
 with st.container(border=True):
     st.subheader("Association network")
     st.caption("Visual network of item pairs where lift is at least 1.")
     graph = _cached_lift_graph(min_support, data_version)
-    if graph is None:
+    network_hint = network_state_message(rules, graph)
+    if network_hint:
         st.info(
-            "No network to draw for this support threshold. Try a lower minimum support.",
+            network_hint,
             icon=":material/hub:",
         )
     else:
