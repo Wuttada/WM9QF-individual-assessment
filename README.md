@@ -16,7 +16,7 @@ Canonical code layout is layered under:
 Web app (upload a CSV, then explore, edit, report and query):
 
 ```bash
-uv run python -m streamlit run src/front/web/main.py
+uv run streamlit run src/front/web/main.py
 ```
 
 Command line:
@@ -26,7 +26,7 @@ uv run python -m front.cli load --reset                     # load + clean + sto
 uv run python -m front.cli summary                          # headline stats in the terminal
 uv run python -m front.cli report                           # charts, dashboard, CSV/JSON/MD -> output/
 uv run python -m front.cli shell                            # interactive prompt
-uv run python -m unittest discover -s tests                 # tests
+uv run pytest -q                                             # tests
 ```
 
 `python -m front.cli` is the canonical CLI entry point.
@@ -78,3 +78,12 @@ and holds no business logic.
 ## Manual QA
 
 Use the smoke-test checklist in `docs/04_streamlit_smoke_test.md` after Streamlit UI or analytics changes.
+
+## Insights UX highlights
+
+The Insights page (`src/front/web/pages/insights.py`) now includes:
+
+* clearer helper text in each section
+* sticky control selections (`min_support`, selected basket items, selected item)
+* KPI strip for pair rules, participating items and top lift
+* robust empty-state messaging for tables/charts/network visualisation
