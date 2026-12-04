@@ -11,9 +11,9 @@ item (basket_items.item_id; items.name is indexed through its UNIQUE constraint)
 """
 
 import sqlite3
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
 
 import pandas as pd
 

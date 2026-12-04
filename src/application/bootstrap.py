@@ -29,6 +29,7 @@ from infrastructure.persistence.database import DatabaseManager
 from infrastructure.persistence.repository import SqliteBasketRepository
 from infrastructure.reporting.exporter import ReportExporter
 from infrastructure.reporting.visualisation import VisualisationService
+
 from .services import BasketService, IngestionPipeline, ReportService
 
 

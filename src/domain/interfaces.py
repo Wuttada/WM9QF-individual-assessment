@@ -6,7 +6,8 @@ only needs a BasketReader, the ingestion code only needs a BasketWriter, etc.
 
 from __future__ import annotations
 
-from typing import Mapping, Protocol
+from collections.abc import Mapping
+from typing import Protocol
 
 import pandas as pd
 

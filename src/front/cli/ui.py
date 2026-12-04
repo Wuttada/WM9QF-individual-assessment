@@ -5,11 +5,12 @@ Knows nothing about SQL, pandas or files, only the Command protocol.
 
 import argparse
 import shlex
-from typing import Callable, Sequence
+from collections.abc import Callable, Sequence
 
-from .commands import Command, Output
 from domain.models import BasketError
 from infrastructure.observability.activity_log import ActivityLogger
+
+from .commands import Command, Output
 
 
 class UserInterface:

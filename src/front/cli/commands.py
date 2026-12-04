@@ -5,9 +5,10 @@ and listing it in bootstrap.py; no existing command or the UI itself is edited.
 """
 
 import argparse
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
-from typing import Callable, Protocol
+from typing import Protocol
 
 import pandas as pd
 

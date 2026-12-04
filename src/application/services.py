@@ -7,10 +7,11 @@ Internally they dispatch explicit command objects (GoF Command) so each
 use-case action stays isolated and easy to extend/test.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Mapping, Protocol, TypeVar
+from typing import Protocol, TypeVar
 
 from domain.analytics.algorithms import AlgorithmService
 from domain.analytics.analytics import BasketAnalytics

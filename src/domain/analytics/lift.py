@@ -8,9 +8,9 @@ For itemsets A (antecedent) and B (consequent):
 Lift > 1: bought together more than chance; = 1: independent; < 1: substitutes.
 """
 
-import pandas as pd
 import matplotlib.pyplot as plt
 import networkx as nx
+import pandas as pd
 import plotly.graph_objects as go
 from mlxtend.frequent_patterns import apriori, association_rules
 from mlxtend.preprocessing import TransactionEncoder
@@ -135,10 +135,10 @@ def plot_graph_interactive(g: nx.Graph, path: str | None = None) -> go.Figure:
                 x=[pos[a][0], pos[b][0]],
                 y=[pos[a][1], pos[b][1]],
                 mode="lines",
-                line=dict(
-                    width=max(0.0, (d["lift"] - 0.9) * 8),
-                    color="rgba(120,120,120,0.45)",
-                ),
+                line={
+                    "width": max(0.0, (d["lift"] - 0.9) * 8),
+                    "color": "rgba(120,120,120,0.45)",
+                },
                 hoverinfo="skip",
                 showlegend=False,
             )
@@ -151,7 +151,7 @@ def plot_graph_interactive(g: nx.Graph, path: str | None = None) -> go.Figure:
             x=[(pos[a][0] + pos[b][0]) / 2 for a, b, _ in mids],
             y=[(pos[a][1] + pos[b][1]) / 2 for a, b, _ in mids],
             mode="markers",
-            marker=dict(size=8, opacity=0),
+            marker={"size": 8, "opacity": 0},
             showlegend=False,
             hovertext=[
                 f"<b>{a} + {b}</b><br>lift {d['lift']:.2f}<br>support {d['support']:.2%}"
@@ -174,11 +174,11 @@ def plot_graph_interactive(g: nx.Graph, path: str | None = None) -> go.Figure:
             text=list(g),
             textposition="top center",
             textfont_size=9,
-            marker=dict(
-                size=[8 + g.nodes[n]["support"] * 250 for n in g],
-                color="#4c78a8",
-                line=dict(width=1, color="white"),
-            ),
+            marker={
+                "size": [8 + g.nodes[n]["support"] * 250 for n in g],
+                "color": "#4c78a8",
+                "line": {"width": 1, "color": "white"},
+            },
             hovertext=[node_text(n) for n in g],
             hoverinfo="text",
             showlegend=False,
@@ -190,8 +190,8 @@ def plot_graph_interactive(g: nx.Graph, path: str | None = None) -> go.Figure:
         template="plotly_white",
         hovermode="closest",
         height=800,
-        xaxis=dict(visible=False),
-        yaxis=dict(visible=False),
+        xaxis={"visible": False},
+        yaxis={"visible": False},
     )
     if path:
         fig.write_html(path)

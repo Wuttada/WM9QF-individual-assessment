@@ -7,9 +7,9 @@ built from those two values, e.g. member 1808 on 2015-07-21 -> "1808_20150721".
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
-from collections.abc import Mapping
 
 # Column names of the cleaned, flat line-item table
 MEMBER = "Member_number"

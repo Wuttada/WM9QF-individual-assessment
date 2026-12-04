@@ -2,6 +2,7 @@ from datetime import date
 
 import streamlit as st
 
+from domain.models import BasketError, SearchCriteria
 from front.web.app_context import (
     ITEM_EDITOR_CONFIG,
     basket_items_frame,
@@ -9,7 +10,6 @@ from front.web.app_context import (
     items_from_editor,
     require_data,
 )
-from domain.models import BasketError, SearchCriteria
 
 services = require_data()
 baskets = services.baskets
@@ -111,7 +111,9 @@ with edit_tab:
             list(member_baskets),
             index=None,
             key=f"edit_basket_{edit_member}",
-            format_func=lambda i: f"{member_baskets[i].purchase_date}  ({len(member_baskets[i].items)} items)",
+            format_func=lambda i: (
+                f"{member_baskets[i].purchase_date}  ({len(member_baskets[i].items)} items)"
+            ),
             placeholder="Choose a date" if member_baskets else "Choose a member first",
             disabled=not member_baskets,
         )

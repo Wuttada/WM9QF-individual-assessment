@@ -1,11 +1,10 @@
 """SqliteBasketRepository: all CRUD, search and import SQL for baskets."""
 
+from collections.abc import Mapping
 from datetime import date
-from typing import Mapping
 
 import pandas as pd
 
-from infrastructure.persistence.database import DatabaseManager
 from domain.models import (
     BASKET,
     DATE,
@@ -19,6 +18,7 @@ from domain.models import (
     SearchCriteria,
     normalise_item_name,
 )
+from infrastructure.persistence.database import DatabaseManager
 
 _BASKET_ROWS = """
 SELECT b.basket_id, b.member_number, b.purchase_date, i.name, bi.quantity
