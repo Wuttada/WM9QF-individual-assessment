@@ -7,10 +7,7 @@ analytics = services.analytics
 members = analytics.member_numbers()
 
 st.title("Customers insights")
-st.caption(
-    "Which items are bought together, and what to suggest for a basket. "
-    "Lift above 1 means the pair is bought together more often than chance."
-)
+st.caption("Inspect a member's buying profile, recency, and favourite item.")
 
 with st.container(border=True):
     st.subheader("Customers profile")
@@ -21,7 +18,7 @@ with st.container(border=True):
         index=None,
         placeholder="Any member",
         filter_mode="prefix",
-        key="search_member",
+        key="customers_member",
     )
     if member is not None:
         profile = analytics.member_profile(member)

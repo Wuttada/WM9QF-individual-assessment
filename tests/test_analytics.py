@@ -1,7 +1,8 @@
 from domain.analytics.analytics import BasketAnalytics
 
 
-def test_overview_and_rankings(db):
+def test_overview_and_rankings(repo):
+    db = repo._db
     analytics = BasketAnalytics(db)
     overview = analytics.overview()
 

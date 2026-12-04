@@ -7,11 +7,11 @@ def test_issues_are_dropped_and_reported(clean):
     df, report = clean()
 
     assert report.rows_in == 7
-    assert report.rows_out == 4
+    assert report.rows_out == 3
     assert report.issues["rows dropped: missing/blank value"] == 1
     assert report.issues["rows dropped: invalid member number"] == 1
     assert report.issues["rows dropped: unparseable date"] == 1
-    assert report.issues["rows dropped: duplicates"] == 1
+    assert report.issues["duplicate member-date-item rows merged into quantity"] == 1
     assert len(df) == 3
 
 

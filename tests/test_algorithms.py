@@ -1,6 +1,7 @@
 from collections import Counter
 
 import pandas as pd
+import pytest
 
 from domain.analytics.algorithms import AlgorithmService, InvertedIndex, top_k
 from domain.analytics.lift import lift_analysis
@@ -57,5 +58,5 @@ def test_lift_analysis_matches_known_values():
     assert ab.support == 2 / 5
     assert ab.antecedent_support == 3 / 5
     assert ab.consequent_support == 3 / 5
-    assert ab.confidence == 2 / 3
-    assert ab.lift == (2 / 5) / ((3 / 5) * (3 / 5))
+    assert ab.confidence == pytest.approx(2 / 3)
+    assert ab.lift == pytest.approx((2 / 5) / ((3 / 5) * (3 / 5)))

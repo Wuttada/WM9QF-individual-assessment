@@ -55,5 +55,6 @@ def test_rejects_invalid_baskets():
 
 
 def test_search_items_with_slash(repo):
+    repo.add(Basket(9, date(2015, 3, 5), {"rolls/buns": 1}))
     found = repo.search(SearchCriteria(item="rolls/buns"))
     assert len(found) == 1

@@ -10,8 +10,8 @@ import pandas as pd
 import streamlit as st
 
 from application.bootstrap import Services, build_services
-from domain.analytics.analytics import BasketAnalytics
 from domain.analytics.algorithms import AlgorithmService
+from domain.analytics.analytics import BasketAnalytics
 from domain.models import Basket
 from infrastructure.config.settings import Settings
 
@@ -35,11 +35,8 @@ def get_services() -> Services:
 def require_data() -> Services:
     """Services, but stop the page with a hint if nothing has been loaded yet."""
     services = get_services()
-    if (
-        not isinstance(services.analytics, BasketAnalytics)
-        or not hasattr(services.analytics, "basket_lift_graph_networks")
-        or not isinstance(services.algorithms, AlgorithmService)
-        or not hasattr(services.algorithms, "basket_lift_graph_networks")
+    if not isinstance(services.analytics, BasketAnalytics) or not isinstance(
+        services.algorithms, AlgorithmService
     ):
         get_services.clear()
         services = get_services()
