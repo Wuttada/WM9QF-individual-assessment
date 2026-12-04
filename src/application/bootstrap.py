@@ -49,7 +49,11 @@ class Services:
 
 def build_services(settings: Settings | None = None) -> Services:
     settings = settings or Settings()
-    logger = ActivityLogger(settings.log_path)
+    logger = ActivityLogger(
+        settings.log_path,
+        max_bytes=settings.log_max_bytes,
+        backup_count=settings.log_backup_count,
+    )
     db = DatabaseManager(settings.db_path)
     repo = SqliteBasketRepository(db)
 

@@ -79,6 +79,12 @@ and holds no business logic.
 
 Use the smoke-test checklist in `docs/04_streamlit_smoke_test.md` after Streamlit UI or analytics changes.
 
+## Bug-fix notes
+
+Search validation and normalisation fix (via `SearchCriteria` in `src/domain/models.py`):
+
+* See `docs/05_bugfix_notes.md` for discovered bugs, root causes, fix details and regression coverage.
+
 ## Insights UX highlights
 
 The Insights page (`src/front/web/pages/insights.py`) now includes:

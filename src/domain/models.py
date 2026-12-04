@@ -88,6 +88,21 @@ class SearchCriteria:
     start: date | None = None
     end: date | None = None
 
+    def __post_init__(self) -> None:
+        if self.member_number is not None and (
+            not isinstance(self.member_number, int) or self.member_number <= 0
+        ):
+            raise ValueError("member_number must be a positive integer when provided")
+
+        if self.item is not None:
+            clean_item = normalise_item_name(self.item)
+            if not clean_item:
+                raise ValueError("item filter must not be empty when provided")
+            object.__setattr__(self, "item", clean_item)
+
+        if self.start is not None and self.end is not None and self.start > self.end:
+            raise ValueError("start date must be on or before end date")
+
 
 @dataclass
 class CleaningReport:

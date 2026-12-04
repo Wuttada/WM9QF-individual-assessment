@@ -14,6 +14,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+import re
 
 import pandas as pd
 
@@ -41,6 +42,55 @@ CREATE INDEX IF NOT EXISTS idx_baskets_member ON baskets(member_number);
 CREATE INDEX IF NOT EXISTS idx_baskets_date   ON baskets(purchase_date);
 CREATE INDEX IF NOT EXISTS idx_basket_items_item ON basket_items(item_id);
 """
+
+_READONLY_START_KEYWORDS = ("select", "with", "explain")
+_FORBIDDEN_SQL_KEYWORDS = (
+    "insert",
+    "update",
+    "delete",
+    "drop",
+    "alter",
+    "create",
+    "replace",
+    "vacuum",
+    "attach",
+    "detach",
+    "reindex",
+    "analyze",
+    "pragma",
+    "begin",
+    "commit",
+    "rollback",
+    "savepoint",
+    "release",
+)
+
+
+def _validate_readonly_query(sql: str) -> str:
+    query = sql.strip()
+    if not query:
+        raise sqlite3.ProgrammingError("Query cannot be empty")
+
+    while query.endswith(";"):
+        query = query[:-1].rstrip()
+
+    if ";" in query:
+        raise sqlite3.ProgrammingError(
+            "Only a single read-only SQL statement is allowed"
+        )
+
+    lowered = query.lower()
+    if not lowered.startswith(_READONLY_START_KEYWORDS):
+        raise sqlite3.ProgrammingError("Only SELECT/WITH/EXPLAIN queries are allowed")
+
+    if lowered.startswith("explain") and "select" not in lowered:
+        raise sqlite3.ProgrammingError("Only EXPLAIN of SELECT queries is allowed")
+
+    forbidden_pattern = r"\b(" + "|".join(_FORBIDDEN_SQL_KEYWORDS) + r")\b"
+    if re.search(forbidden_pattern, lowered):
+        raise sqlite3.ProgrammingError("Only read-only SQL statements are allowed")
+
+    return query
 
 
 class DatabaseManager:
@@ -72,11 +122,14 @@ class DatabaseManager:
 
     def query_readonly_df(self, sql: str, params: tuple = ()) -> pd.DataFrame:
         """Run user-supplied SQL on a read-only connection, so it can never change data."""
+        query = _validate_readonly_query(sql)
         if self._path == ":memory:":
-            return self.query_df(sql, params)
+            raise sqlite3.OperationalError(
+                "Read-only SQL query mode requires a file-backed database"
+            )
         conn = sqlite3.connect(f"file:{self._path}?mode=ro", uri=True)
         try:
-            return pd.read_sql_query(sql, conn, params=params)
+            return pd.read_sql_query(query, conn, params=params)
         finally:
             conn.close()
 

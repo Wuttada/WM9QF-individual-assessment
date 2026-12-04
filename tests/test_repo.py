@@ -1,5 +1,6 @@
 from datetime import date
 
+import pandas as pd
 import pytest
 
 from domain.models import (
@@ -58,3 +59,35 @@ def test_search_items_with_slash(repo):
     repo.add(Basket(9, date(2015, 3, 5), {"rolls/buns": 1}))
     found = repo.search(SearchCriteria(item="rolls/buns"))
     assert len(found) == 1
+
+
+def test_clear_removes_all_rows(repo):
+    repo.clear()
+    stats = repo.stats()
+    assert stats.members == 0
+    assert stats.items == 0
+    assert stats.baskets == 0
+    assert stats.line_items == 0
+
+
+def test_to_frame_has_expected_shape_and_date_type(repo):
+    frame = repo.to_frame()
+    assert frame.columns.tolist() == [
+        "basket_id",
+        "Member_number",
+        "Date",
+        "itemDescription",
+        "quantity",
+    ]
+    assert pd.api.types.is_datetime64_any_dtype(frame["Date"])
+    assert len(frame) == 3
+
+
+def test_search_can_combine_filters(repo):
+    repo.add(Basket(9, date(2015, 2, 1), {"bread": 1}))
+    repo.add(Basket(9, date(2015, 2, 3), {"bread": 1}))
+
+    found = repo.search(
+        SearchCriteria(member_number=9, item="bread", start=date(2015, 2, 2))
+    )
+    assert [basket.basket_id for basket in found] == ["9_20150203"]
