@@ -2,8 +2,11 @@
 
 import base64
 import json
+import mimetypes
+from collections.abc import Callable
 from html import escape
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -13,18 +16,23 @@ class ReportExporter:
         self._dir = Path(output_dir)
 
     def csv(self, df: pd.DataFrame, name: str, index: bool = False) -> Path:
-        return self._write(f"{name}.csv", lambda p: df.to_csv(p, index=index))
-
-    def json(self, data: dict, name: str) -> Path:
         return self._write(
-            f"{name}.json",
-            lambda p: p.write_text(json.dumps(data, indent=2, default=str)),
+            self._filename(name, ".csv"), lambda p: df.to_csv(p, index=index)
+        )
+
+    def json(self, data: dict[str, Any], name: str) -> Path:
+        return self._write(
+            self._filename(name, ".json"),
+            lambda p: p.write_text(
+                json.dumps(data, indent=2, ensure_ascii=False, default=str),
+                encoding="utf-8",
+            ),
         )
 
     def markdown(
         self,
         title: str,
-        overview: dict,
+        overview: dict[str, Any],
         tables: dict[str, pd.DataFrame],
         name: str = "report",
     ) -> Path:
@@ -38,13 +46,14 @@ class ReportExporter:
                 f"```\n{table.to_string(index=False)}\n```",
             ]
         return self._write(
-            f"{name}.md", lambda p: p.write_text("\n".join(parts) + "\n")
+            self._filename(name, ".md"),
+            lambda p: p.write_text("\n".join(parts) + "\n", encoding="utf-8"),
         )
 
     def dashboard(
         self,
         title: str,
-        overview: dict,
+        overview: dict[str, Any],
         tables: dict[str, pd.DataFrame],
         charts: list[Path],
         name: str = "dashboard",
@@ -71,17 +80,51 @@ tr:nth-child(even){{background:#f7f7f7}}</style>
 <h1>{escape(title)}</h1><div class="tiles">{tiles}</div>
 <div class="charts">{imgs}</div>{tbls}"""
         return self._write(
-            f"{name}.html", lambda p: p.write_text(page, encoding="utf-8")
+            self._filename(name, ".html"),
+            lambda p: p.write_text(page, encoding="utf-8"),
         )
 
-    def _write(self, filename: str, writer) -> Path:
+    @staticmethod
+    def _filename(name: str, suffix: str) -> str:
+        normalized = name.strip()
+        file_path = Path(normalized)
+
+        if (
+            not normalized
+            or file_path.is_absolute()
+            or len(file_path.parts) != 1
+            or file_path.name in {"", ".", ".."}
+            or "/" in name
+            or "\\" in name
+        ):
+            raise ValueError(f"Invalid output name: {name!r}")
+
+        return f"{normalized}{suffix}"
+
+    def _write(self, filename: str, writer: Callable[[Path], object]) -> Path:
+        file_path = Path(filename)
+        if (
+            file_path.is_absolute()
+            or len(file_path.parts) != 1
+            or file_path.name in {"", ".", ".."}
+            or "/" in filename
+            or "\\" in filename
+        ):
+            raise ValueError(f"Invalid output filename: {filename!r}")
+
         self._dir.mkdir(parents=True, exist_ok=True)
-        path = self._dir / filename
+        path = self._dir / file_path.name
         writer(path)
         return path
 
     @staticmethod
     def _image_src(path: Path) -> str:
-        mime_type = "image/png" if path.suffix.lower() == ".png" else "image/*"
+        if not path.exists():
+            raise FileNotFoundError(path)
+
+        mime_type = mimetypes.guess_type(path.name)[0]
+        if mime_type is None or not mime_type.startswith("image/"):
+            mime_type = "application/octet-stream"
+
         encoded = base64.b64encode(path.read_bytes()).decode("ascii")
         return f"data:{mime_type};base64,{encoded}"

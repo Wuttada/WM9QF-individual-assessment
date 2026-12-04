@@ -1,4 +1,5 @@
 import pandas as pd
+import pytest
 
 from infrastructure.reporting.exporter import ReportExporter
 
@@ -20,3 +21,51 @@ def test_dashboard_embeds_chart_images(tmp_path):
     html = dashboard.read_text(encoding="utf-8")
     assert "data:image/png;base64," in html
     assert "src='chart.png'" not in html
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "../escape",
+        "nested/path",
+        "nested\\path",
+        "",
+        "   ",
+        "/absolute",
+    ],
+)
+def test_exporter_rejects_unsafe_output_names(tmp_path, name):
+    exporter = ReportExporter(tmp_path)
+    df = pd.DataFrame([{"item": "milk", "units": 2}])
+
+    with pytest.raises(ValueError):
+        exporter.csv(df, name=name)
+
+
+def test_dashboard_uses_guessed_mime_for_non_png_chart(tmp_path):
+    chart = tmp_path / "chart.jpg"
+    chart.write_bytes(b"not-a-real-jpeg")
+
+    exporter = ReportExporter(tmp_path)
+    dashboard = exporter.dashboard(
+        title="Report",
+        overview={"baskets": 1},
+        tables={"Summary": pd.DataFrame([{"item": "milk", "units": 2}])},
+        charts=[chart],
+    )
+
+    html = dashboard.read_text(encoding="utf-8")
+    assert "data:image/jpeg;base64," in html
+
+
+def test_dashboard_raises_for_missing_chart_file(tmp_path):
+    missing_chart = tmp_path / "missing.png"
+
+    exporter = ReportExporter(tmp_path)
+    with pytest.raises(FileNotFoundError):
+        exporter.dashboard(
+            title="Report",
+            overview={"baskets": 1},
+            tables={"Summary": pd.DataFrame([{"item": "milk", "units": 2}])},
+            charts=[missing_chart],
+        )

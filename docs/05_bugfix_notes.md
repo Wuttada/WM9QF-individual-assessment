@@ -8,6 +8,7 @@ Shared log of discovered bugs, root causes, fixes, and regression coverage.
 - SQL readonly policy (`query_readonly_df`) → Readonly query guardrails for search/reporting
 - Observability logging (`activity_log`) → Activity logging resilience and structure
 - Insights UI state handling (`insights_helpers`) → Insights empty-state and filter-feedback UX
+- Reporting exporter (`ReportExporter`) → Export filename safety and output encoding consistency
 
 ## Entry template
 
@@ -76,4 +77,20 @@ Shared log of discovered bugs, root causes, fixes, and regression coverage.
   - clarified “no items / no selection / no rules” outcomes with deterministic messages
   - aligned page rendering to show actionable guidance before tables/charts when data is unavailable
 - **Regression tests:** `tests/test_insights_logic.py` (`test_pair_rules_state_message_*`, `test_network_state_message_*`)
+- **Date:** 2026-12-04
+
+---
+
+## Export filename safety and output encoding consistency
+
+- **Area:** Reporting export layer (`src/infrastructure/reporting/exporter.py`)
+- **Symptom:** Export operations accepted unsafe filenames (path separators / traversal), had inconsistent text encoding defaults across formats, and used weak MIME fallback for embedded chart images.
+- **Root cause:** Output file paths were composed directly from user-provided names without basename validation; JSON/Markdown writes relied on platform default encoding; image data URI MIME detection was too permissive.
+- **Fix:** Hardened `ReportExporter` by:
+  - validating output filenames as single safe leaf names only (reject absolute/nested/traversal paths)
+  - rejecting both `/` and `\\` separators to prevent cross-platform path injection patterns
+  - standardising JSON/Markdown writes to explicit UTF-8
+  - enabling Unicode-preserving JSON serialisation (`ensure_ascii=False`)
+  - improving image data URI MIME detection via `mimetypes.guess_type`, with explicit missing-file guard
+- **Regression tests:** `tests/test_exporter.py` (`test_exporter_rejects_unsafe_output_names`, `test_dashboard_uses_guessed_mime_for_non_png_chart`, `test_dashboard_raises_for_missing_chart_file`)
 - **Date:** 2026-12-04
