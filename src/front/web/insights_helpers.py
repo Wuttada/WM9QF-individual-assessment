@@ -35,6 +35,21 @@ def item_pairs_table(rules: pd.DataFrame, limit: int = 20) -> pd.DataFrame:
     return pairs[["item_a", "item_b", "support", "confidence", "lift"]]
 
 
+def item_pair_kpis(rules: pd.DataFrame) -> tuple[int, int, float | None]:
+    if rules.empty:
+        return (0, 0, None)
+
+    single = (rules.antecedent.str.len() == 1) & (rules.consequent.str.len() == 1)
+    pairs = rules[single & (rules.antecedent < rules.consequent)]
+    if pairs.empty:
+        return (0, 0, None)
+
+    pair_count = int(len(pairs))
+    item_count = len(set(pairs.antecedent.str[0]).union(set(pairs.consequent.str[0])))
+    top_lift = float(pairs["lift"].max())
+    return (pair_count, item_count, top_lift)
+
+
 def lift_graph_figure_or_none(rules: pd.DataFrame):
     if rules.empty:
         return None

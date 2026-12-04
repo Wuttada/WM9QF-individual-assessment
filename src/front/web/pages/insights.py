@@ -4,6 +4,7 @@ import streamlit as st
 from front.web.app_context import require_data
 from front.web.insights_helpers import (
     data_version_from_overview,
+    item_pair_kpis,
     item_pairs_table,
     lift_graph_figure_or_none,
     selected_items_key,
@@ -65,12 +66,23 @@ st.caption(
 
 with st.container(border=True):
     st.subheader("Items bought together")
+    st.caption(
+        "Review top single-item pairs, ranked by lift. "
+        "Use a lower support to surface rarer associations."
+    )
     min_support = st.select_slider(
         "Minimum support (share of baskets containing the pair)",
         options=[0.0005, 0.001, 0.002, 0.005, 0.01],
         value=0.001,
+        key="insights_min_support",
     )
     rules = _cached_rules(min_support, data_version)
+    pair_count, item_count, top_lift = item_pair_kpis(rules)
+    kpi_a, kpi_b, kpi_c = st.columns(3)
+    kpi_a.metric("Pair rules", pair_count)
+    kpi_b.metric("Items in pairs", item_count)
+    kpi_c.metric("Top lift", "—" if top_lift is None else f"{top_lift:.2f}")
+
     pairs = item_pairs_table(rules, limit=20)
     if pairs.empty:
         st.info(
@@ -88,7 +100,13 @@ left, right = st.columns(2)
 items = _cached_items(data_version)
 with left, st.container(border=True):
     st.subheader("Recommend for a basket")
-    chosen = st.multiselect("Items already in the basket", items, disabled=not items)
+    st.caption("Select one or more items to get recommendation candidates.")
+    chosen = st.multiselect(
+        "Items already in the basket",
+        items,
+        disabled=not items,
+        key="insights_selected_basket_items",
+    )
     if chosen:
         selected_items = selected_items_key(chosen)
         recommendations = _cached_recommendations(selected_items, data_version)
@@ -97,16 +115,20 @@ with left, st.container(border=True):
             hide_index=True,
             alt="Recommended items with confidence and lift",
         )
+    elif items:
+        st.caption("Pick basket items to see recommendations.")
     elif not items:
         st.caption("No items available yet.")
 with right, st.container(border=True):
     st.subheader("Bought with this item")
+    st.caption("Choose a single item to see its most frequent companions.")
     item = st.selectbox(
         "Item",
         items,
         index=None,
         placeholder="Choose an item",
         disabled=not items,
+        key="insights_selected_item",
     )
     if item:
         st.bar_chart(
@@ -120,10 +142,14 @@ with right, st.container(border=True):
             sort="-baskets",
             alt=f"Items most often bought together with {item}",
         )
+    elif items:
+        st.caption("Choose an item to see co-purchase counts.")
     elif not items:
         st.caption("No items available yet.")
 
 with st.container(border=True):
+    st.subheader("Association network")
+    st.caption("Visual network of item pairs where lift is at least 1.")
     graph = _cached_lift_graph(min_support, data_version)
     if graph is None:
         st.info(

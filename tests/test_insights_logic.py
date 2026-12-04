@@ -2,6 +2,7 @@ import pandas as pd
 
 from front.web.insights_helpers import (
     data_version_from_overview,
+    item_pair_kpis,
     item_pairs_table,
     lift_graph_figure_or_none,
     selected_items_key,
@@ -56,6 +57,10 @@ def test_item_pairs_table_returns_expected_columns_for_empty_rules():
     ]
 
 
+def test_item_pair_kpis_for_empty_rules():
+    assert item_pair_kpis(pd.DataFrame()) == (0, 0, None)
+
+
 def test_item_pairs_table_builds_ranked_pairs():
     rules = pd.DataFrame(
         [
@@ -85,6 +90,50 @@ def test_item_pairs_table_builds_ranked_pairs():
             "lift": 1.2,
         }
     ]
+
+
+def test_item_pair_kpis_for_single_item_pairs():
+    rules = pd.DataFrame(
+        [
+            {
+                "antecedent": ("bread",),
+                "consequent": ("milk",),
+                "support": 0.2,
+                "confidence": 0.5,
+                "lift": 1.2,
+            },
+            {
+                "antecedent": ("apples",),
+                "consequent": ("milk",),
+                "support": 0.1,
+                "confidence": 0.3,
+                "lift": 1.4,
+            },
+        ]
+    )
+    assert item_pair_kpis(rules) == (2, 3, 1.4)
+
+
+def test_item_pair_kpis_count_unique_pairs_only_with_bidirectional_rules():
+    rules = pd.DataFrame(
+        [
+            {
+                "antecedent": ("bread",),
+                "consequent": ("milk",),
+                "support": 0.2,
+                "confidence": 0.5,
+                "lift": 1.2,
+            },
+            {
+                "antecedent": ("milk",),
+                "consequent": ("bread",),
+                "support": 0.2,
+                "confidence": 0.4,
+                "lift": 1.2,
+            },
+        ]
+    )
+    assert item_pair_kpis(rules) == (1, 2, 1.2)
 
 
 def test_item_pairs_table_applies_limit_after_lift_sorting():
@@ -118,6 +167,29 @@ def test_item_pairs_table_applies_limit_after_lift_sorting():
     ]
 
 
+def test_item_pairs_table_with_zero_limit_returns_empty_with_columns():
+    rules = pd.DataFrame(
+        [
+            {
+                "antecedent": ("bread",),
+                "consequent": ("milk",),
+                "support": 0.2,
+                "confidence": 0.5,
+                "lift": 1.2,
+            }
+        ]
+    )
+    pairs = item_pairs_table(rules, limit=0)
+    assert pairs.empty
+    assert pairs.columns.tolist() == [
+        "item_a",
+        "item_b",
+        "support",
+        "confidence",
+        "lift",
+    ]
+
+
 def test_item_pairs_table_filters_out_multi_item_rules():
     rules = pd.DataFrame(
         [
@@ -147,6 +219,21 @@ def test_item_pairs_table_filters_out_multi_item_rules():
             "lift": 1.2,
         }
     ]
+
+
+def test_item_pair_kpis_ignore_multi_item_rules():
+    rules = pd.DataFrame(
+        [
+            {
+                "antecedent": ("bread", "milk"),
+                "consequent": ("eggs",),
+                "support": 0.08,
+                "confidence": 0.4,
+                "lift": 1.3,
+            }
+        ]
+    )
+    assert item_pair_kpis(rules) == (0, 0, None)
 
 
 def test_item_pairs_table_returns_empty_when_only_multi_item_rules():
