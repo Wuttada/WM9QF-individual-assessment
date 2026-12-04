@@ -14,7 +14,7 @@ def data_version_from_overview(
 
 
 def selected_items_key(chosen: list[str]) -> tuple[str, ...]:
-    return tuple(sorted(chosen))
+    return tuple(sorted(set(chosen)))
 
 
 def item_pairs_table(rules: pd.DataFrame, limit: int = 20) -> pd.DataFrame:
@@ -22,8 +22,10 @@ def item_pairs_table(rules: pd.DataFrame, limit: int = 20) -> pd.DataFrame:
         return pd.DataFrame(
             columns=["item_a", "item_b", "support", "confidence", "lift"]
         )
+    single = (rules.antecedent.str.len() == 1) & (rules.consequent.str.len() == 1)
     pairs = (
-        rules[rules.antecedent < rules.consequent]
+        rules[single & (rules.antecedent < rules.consequent)]
+        .sort_values("lift", ascending=False)
         .head(limit)
         .assign(
             item_a=lambda d: d.antecedent.str[0],
