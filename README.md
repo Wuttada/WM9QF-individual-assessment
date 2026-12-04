@@ -74,3 +74,7 @@ Design-pattern policy and GoF module map: `docs/02_architecture.md` (section "12
 The canonical Streamlit app in
 `src/front/web/` only calls application services (wired by `application.bootstrap.build_services`)
 and holds no business logic.
+
+## Manual QA
+
+Use the smoke-test checklist in `docs/04_streamlit_smoke_test.md` after Streamlit UI or analytics changes.
