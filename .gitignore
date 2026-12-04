@@ -6,8 +6,15 @@ dist/
 wheels/
 *.egg-info
 
+# Tests
+.pytest_cache/
+
 # Virtual environments
 .venv
+.venv/
+.uv/
+.uv-cache
+.vscode/
 
 # Basket system runtime output
 data/basket.db

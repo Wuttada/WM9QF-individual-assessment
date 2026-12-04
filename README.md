@@ -22,11 +22,11 @@ uv run python -m streamlit run src/front/web/main.py
 Command line:
 
 ```bash
-uv run python -m front.cli load --reset   # load + clean + store (data/basket.db)
-uv run python -m front.cli summary        # headline stats in the terminal
-uv run python -m front.cli report         # charts, dashboard, CSV/JSON/MD -> output/
-uv run python -m front.cli shell          # interactive prompt
-uv run python -m unittest discover -s tests                # tests
+uv run python -m front.cli load --reset                     # load + clean + store (data/basket.db)
+uv run python -m front.cli summary                          # headline stats in the terminal
+uv run python -m front.cli report                           # charts, dashboard, CSV/JSON/MD -> output/
+uv run python -m front.cli shell                            # interactive prompt
+uv run python -m unittest discover -s tests                 # tests
 ```
 
 `python -m front.cli` is the canonical CLI entry point.

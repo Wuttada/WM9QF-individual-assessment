@@ -1,7 +1,7 @@
 [project]
-name = "wm9qf-assessment"
+name = "wm9qf-individual-assessment"
 version = "0.1.0"
-description = "Add your description here"
+description = "Supermarket basket management and analysis app"
 readme = "README.md"
 authors = [
     { name = "wuttada", email = "wuttadarungsee@gmail.com" }
@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.scripts]
-wm9qf-assessment = "front.cli.__main__:main"
+wm9qf-individual-assessment = "front.cli.__main__:main"
 
 [tool.uv.build-backend]
 module-name = "front"
@@ -25,3 +25,9 @@ module-name = "front"
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+]
