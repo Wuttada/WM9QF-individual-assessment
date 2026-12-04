@@ -1,5 +1,6 @@
 """ReportExporter: writes results to disk as CSV, JSON, Markdown and a static HTML dashboard."""
 
+import base64
 import json
 from html import escape
 from pathlib import Path
@@ -48,13 +49,13 @@ class ReportExporter:
         charts: list[Path],
         name: str = "dashboard",
     ) -> Path:
-        """Single HTML page: KPI tiles, charts (linked by relative path) and tables."""
+        """Single HTML page: KPI tiles, embedded charts and tables."""
         tiles = "".join(
             f"<div class='tile'><b>{escape(str(v))}</b><span>{escape(k.replace('_', ' '))}</span></div>"
             for k, v in overview.items()
         )
         imgs = "".join(
-            f"<img src='{escape(c.name)}' alt='{escape(c.stem)}'>" for c in charts
+            f"<img src='{self._image_src(c)}' alt='{escape(c.stem)}'>" for c in charts
         )
         tbls = "".join(
             f"<h2>{escape(h)}</h2>{t.to_html(index=False, border=0)}"
@@ -78,3 +79,9 @@ tr:nth-child(even){{background:#f7f7f7}}</style>
         path = self._dir / filename
         writer(path)
         return path
+
+    @staticmethod
+    def _image_src(path: Path) -> str:
+        mime_type = "image/png" if path.suffix.lower() == ".png" else "image/*"
+        encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+        return f"data:{mime_type};base64,{encoded}"
