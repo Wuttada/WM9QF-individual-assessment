@@ -4,7 +4,6 @@ import streamlit as st
 
 from domain.models import BasketError, SearchCriteria
 from front.web.app_context import (
-    ITEM_EDITOR_CONFIG,
     basket_items_frame,
     baskets_to_frame,
     items_from_editor,
@@ -14,6 +13,31 @@ from front.web.app_context import (
 services = require_data()
 baskets = services.baskets
 members = services.analytics.member_numbers()
+items = services.analytics.item_names()
+
+
+def item_editor_config(allow_new_items: bool) -> dict[str, st.column_config.Column]:
+    item_column: st.column_config.Column
+    if allow_new_items:
+        item_column = st.column_config.TextColumn(
+            "Item",
+            required=True,
+            help="Type a new item name, or reuse an existing one",
+        )
+    else:
+        item_column = st.column_config.SelectboxColumn(
+            "Item",
+            options=items,
+            required=True,
+            help="Pick from existing items",
+        )
+    return {
+        "item": item_column,
+        "quantity": st.column_config.NumberColumn(
+            "Quantity", min_value=1, step=1, default=1, required=True
+        ),
+    }
+
 
 st.title("Baskets")
 search_tab, add_tab, edit_tab = st.tabs(["Search", "Add", "Edit or delete"])
@@ -29,7 +53,14 @@ with search_tab:
                 filter_mode="prefix",
                 key="search_member",
             )
-            item = st.text_input("Item contains", placeholder="e.g. yogurt")
+            item = st.selectbox(
+                "Item",
+                items,
+                index=None,
+                placeholder="Any item",
+                filter_mode="prefix",
+                key="search_item",
+            )
             dates = st.date_input("Date range", value=[], format="YYYY-MM-DD")
             limit = st.number_input(
                 "Max baskets", min_value=1, max_value=1000, value=50
@@ -48,6 +79,12 @@ with search_tab:
         )
 
 with add_tab:
+    allow_new_items = st.toggle(
+        "Allow new item names",
+        value=True,
+        help="On: type a new item name. Off: pick from existing items only.",
+        key="allow_new_items",
+    )
     with st.form("add", clear_on_submit=True):
         with st.container(horizontal=True, vertical_alignment="bottom"):
             new_member = st.selectbox(
@@ -55,9 +92,8 @@ with add_tab:
                 members,
                 index=None,
                 filter_mode="prefix",
-                accept_new_options=True,
-                placeholder="Choose, or type a new member",
-                help="Pick an existing member or type a new number",
+                placeholder="Choose a member",
+                help="Select an existing member number",
                 key="add_member",
             )
             new_date = st.date_input(
@@ -66,7 +102,7 @@ with add_tab:
         new_items = st.data_editor(
             basket_items_frame(),
             num_rows="dynamic",
-            column_config=ITEM_EDITOR_CONFIG,
+            column_config=item_editor_config(allow_new_items),
             hide_index=True,
             key="add_items",
             alt="Items in the new basket",
@@ -76,10 +112,8 @@ with add_tab:
         )
     if add_clicked:
         try:
-            if new_member is None or not str(new_member).strip().isdigit():
-                raise ValueError(
-                    "choose a member, or type a member number (digits only)"
-                )
+            if new_member is None:
+                raise ValueError("choose a member number")
             created = baskets.add(
                 int(new_member), new_date, items_from_editor(new_items)
             )
@@ -125,7 +159,7 @@ with edit_tab:
         edited = st.data_editor(
             basket_items_frame(current),
             num_rows="dynamic",
-            column_config=ITEM_EDITOR_CONFIG,
+            column_config=item_editor_config(allow_new_items),
             hide_index=True,
             key=f"edit_{basket_id}",
             alt="Items in the basket",
