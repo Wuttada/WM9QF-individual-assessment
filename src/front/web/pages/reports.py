@@ -11,7 +11,9 @@ st.caption(
     "Write the charts, HTML dashboard, Markdown report and AI-ready tables to the `output/` folder."
 )
 
-top_n = st.number_input("Top N", 5, 30, 10)
+top_n = st.number_input("Top N items to show", 5, 30, 10)
+date_selection = st.date_input("Date range", ["2014-01-01", "2015-12-31"])
+
 if st.button("Generate reports", type="primary", icon=":material/description:"):
     with st.spinner("Building reports..."):
         st.session_state["report_files"] = services.reports.generate(top_n)

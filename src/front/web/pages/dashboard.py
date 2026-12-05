@@ -4,9 +4,28 @@ from front.web.app_context import require_data
 
 services = require_data()
 analytics = services.analytics
+o = analytics.overview()
 
 st.title("Dashboard")
-top_n = st.number_input("Top N", 5, 30, 10)
+st.subheader("All-time Overview")
+st.caption(f"From {o['first_date']} to {o['last_date']}")
+
+with st.container(horizontal=True):
+    st.metric("Records", f"{o['total_records']:,}", border=True)
+    st.metric("Baskets", f"{o['baskets']:,}", border=True)
+    st.metric("Members", f"{o['unique_members']:,}", border=True)
+    st.metric("Items", f"{o['unique_items']:,}", border=True)
+    st.metric("Units per basket", o["avg_units_per_basket"], border=True)
+    st.metric("Baskets per member", o["avg_baskets_per_member"], border=True)
+    st.metric(
+        "Repeat shoppers",
+        f"{analytics.repeat_purchase_rate():.0%}",
+        border=True,
+        help="Members who shopped on more than one date",
+    )
+
+st.subheader("Summary by date")
+top_n = st.number_input("Top N items to show", 5, 30, 10)
 date_selection = st.date_input("Date range", ["2014-01-01", "2015-12-31"])
 
 if isinstance(date_selection, (tuple, list)):
@@ -22,20 +41,6 @@ else:
 if start_date > end_date:
     start_date, end_date = end_date, start_date
 
-o = analytics.overview()
-with st.container(horizontal=True):
-    st.metric("Records", f"{o['total_records']:,}", border=True)
-    st.metric("Baskets", f"{o['baskets']:,}", border=True)
-    st.metric("Members", f"{o['unique_members']:,}", border=True)
-    st.metric("Items", f"{o['unique_items']:,}", border=True)
-    st.metric("Units per basket", o["avg_units_per_basket"], border=True)
-    st.metric("Baskets per member", o["avg_baskets_per_member"], border=True)
-    st.metric(
-        "Repeat shoppers",
-        f"{analytics.repeat_purchase_rate():.0%}",
-        border=True,
-        help="Members who shopped on more than one date",
-    )
 st.caption(f"Purchases from {start_date} to {end_date}")
 
 filtered = analytics.filter_date(start_date, end_date)

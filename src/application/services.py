@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Protocol, TypeVar
 
 from domain.analytics.algorithms import AlgorithmService
-from domain.analytics.analytics import BasketAnalytics
+from domain.analytics.analytics import BasketAnalytics, DateFilteredBasketAnalytics
 from domain.analytics.features import FeatureBuilder
 from domain.interfaces import BasketReader, BasketWriter, DataCleaner, DataLoader
 from domain.models import (
@@ -293,7 +293,7 @@ class ReportService:
 
     def __init__(
         self,
-        analytics: BasketAnalytics,
+        analytics: DateFilteredBasketAnalytics,
         algorithms: AlgorithmService,
         features: FeatureBuilder,
         reader: BasketReader,
