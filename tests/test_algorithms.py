@@ -1,4 +1,5 @@
 from collections import Counter
+from datetime import date
 
 import pandas as pd
 import pytest
@@ -60,3 +61,29 @@ def test_lift_analysis_matches_known_values():
     assert ab.consequent_support == 3 / 5
     assert ab.confidence == pytest.approx(2 / 3)
     assert ab.lift == pytest.approx((2 / 5) / ((3 / 5) * (3 / 5)))
+
+
+def test_bought_together_respects_start_end_filters():
+    frame = pd.DataFrame(
+        [
+            ("b1", 1, pd.Timestamp("2015-01-01"), "milk", 1),
+            ("b1", 1, pd.Timestamp("2015-01-01"), "bread", 1),
+            ("b2", 2, pd.Timestamp("2015-02-01"), "milk", 1),
+            ("b2", 2, pd.Timestamp("2015-02-01"), "butter", 1),
+        ],
+        columns=[BASKET, "Member_number", "Date", "itemDescription", "quantity"],
+    )
+
+    class Reader:
+        def to_frame(self):
+            return frame
+
+    service = AlgorithmService(Reader())
+
+    assert service.bought_together("milk", k=2) == [("bread", 1), ("butter", 1)]
+    assert service.bought_together("milk", start="2015-01-01", end="2015-01-31") == [
+        ("bread", 1)
+    ]
+    assert service.bought_together(
+        "milk", start=date(2015, 2, 1), end=date(2015, 2, 1)
+    ) == [("butter", 1)]

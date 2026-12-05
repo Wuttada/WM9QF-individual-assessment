@@ -1,4 +1,7 @@
+from datetime import date
+
 from domain.analytics.analytics import BasketAnalytics
+from domain.models import Basket
 
 
 def test_overview_and_rankings(repo):
@@ -34,3 +37,33 @@ def test_member_transactions(repo):
 
     no_transactions = analytics.member_transactions(999)
     assert no_transactions.empty
+
+
+def test_repeat_purchase_rate_respects_date_filter(repo):
+    db = repo._db
+    repo.add(Basket(1, date(2015, 2, 3), {"milk": 1}))
+    analytics = BasketAnalytics(db)
+
+    assert analytics.repeat_purchase_rate() == 0.5
+    assert analytics.filter_date("2015-02-01", "2015-02-01").repeat_purchase_rate() == 0
+
+
+def test_repeat_items_respects_date_filter(repo):
+    db = repo._db
+    repo.add(Basket(1, date(2015, 2, 3), {"milk": 1}))
+    analytics = BasketAnalytics(db)
+
+    all_dates = analytics.repeat_items(min_buyers=1)
+    one_day = analytics.filter_date("2015-02-01", "2015-02-01").repeat_items(
+        min_buyers=1
+    )
+
+    all_milk_share = float(
+        all_dates.loc[all_dates["item"] == "milk", "repeat_share"].iloc[0]
+    )
+    one_day_milk_share = float(
+        one_day.loc[one_day["item"] == "milk", "repeat_share"].iloc[0]
+    )
+
+    assert all_milk_share == 0.5
+    assert one_day_milk_share == 0.0
