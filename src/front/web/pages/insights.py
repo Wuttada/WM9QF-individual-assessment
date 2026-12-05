@@ -26,9 +26,19 @@ def _data_version() -> tuple[int, int, str | None]:
 
 
 @st.cache_data(show_spinner=False)
-def _cached_rules(min_support: float, data_version: tuple[int, int, str | None]):
+def _cached_rules(
+    min_support: float,
+    start_date: str,
+    end_date: str,
+    data_version: tuple[int, int, str | None],
+):
     _ = data_version
-    return algorithms.association_rules(max_len=2, min_support=min_support)
+    return algorithms.association_rules(
+        max_len=2,
+        min_support=min_support,
+        start=start_date,
+        end=end_date,
+    )
 
 
 @st.cache_data(show_spinner=False)
@@ -39,25 +49,37 @@ def _cached_items(data_version: tuple[int, int, str | None]) -> list[str]:
 
 @st.cache_data(show_spinner=False)
 def _cached_bought_together(
-    item: str, k: int, data_version: tuple[int, int, str | None]
+    item: str,
+    k: int,
+    start_date: str,
+    end_date: str,
+    data_version: tuple[int, int, str | None],
 ) -> list[tuple[str, int]]:
     _ = data_version
-    return algorithms.bought_together(item, k)
+    return algorithms.bought_together(item, k, start=start_date, end=end_date)
 
 
 @st.cache_data(show_spinner=False)
-def _cached_lift_graph(min_support: float, data_version: tuple[int, int, str | None]):
+def _cached_lift_graph(
+    min_support: float,
+    start_date: str,
+    end_date: str,
+    data_version: tuple[int, int, str | None],
+):
     _ = data_version
-    rules = _cached_rules(min_support, data_version)
+    rules = _cached_rules(min_support, start_date, end_date, data_version)
     return lift_graph_figure_or_none(rules)
 
 
 @st.cache_data(show_spinner=False)
 def _cached_recommendations(
-    chosen: tuple[str, ...], data_version: tuple[int, int, str | None]
+    chosen: tuple[str, ...],
+    start_date: str,
+    end_date: str,
+    data_version: tuple[int, int, str | None],
 ) -> pd.DataFrame:
     _ = data_version
-    return algorithms.recommend(chosen, 8).round(3)
+    return algorithms.recommend(chosen, 8, start=start_date, end=end_date).round(3)
 
 
 data_version = _data_version()
@@ -68,6 +90,24 @@ st.caption(
     "Which items are bought together, and what to suggest for a basket. "
     "Lift above 1 means the pair is bought together more often than chance."
 )
+
+date_selection = st.date_input("Date range", ["2024-01-01", "2025-12-31"])
+if isinstance(date_selection, (tuple, list)):
+    if len(date_selection) == 2:
+        start_date, end_date = date_selection
+    elif len(date_selection) == 1:
+        start_date = end_date = date_selection[0]
+    else:
+        start_date = end_date = "2024-01-01"
+else:
+    start_date = end_date = date_selection
+
+if start_date > end_date:
+    start_date, end_date = end_date, start_date
+
+start_date_str = str(start_date)
+end_date_str = str(end_date)
+st.caption(f"Showing insights from {start_date_str} to {end_date_str}")
 
 with st.container(border=True):
     st.subheader("Items bought together")
@@ -81,7 +121,7 @@ with st.container(border=True):
         value=0.001,
         key="insights_min_support",
     )
-    rules = _cached_rules(min_support, data_version)
+    rules = _cached_rules(min_support, start_date_str, end_date_str, data_version)
     pair_count, item_count, top_lift = item_pair_kpis(rules)
     kpi_a, kpi_b, kpi_c = st.columns(3)
     kpi_a.metric("Pair rules", pair_count)
@@ -124,7 +164,9 @@ with left, st.container(border=True):
     )
     if chosen:
         selected_items = selected_items_key(chosen)
-        recommendations = _cached_recommendations(selected_items, data_version)
+        recommendations = _cached_recommendations(
+            selected_items, start_date_str, end_date_str, data_version
+        )
         st.dataframe(
             recommendations,
             hide_index=True,
@@ -148,7 +190,9 @@ with right, st.container(border=True):
         st.bar_chart(
             [
                 {"item": n, "baskets": c}
-                for n, c in _cached_bought_together(item, 10, data_version)
+                for n, c in _cached_bought_together(
+                    item, 10, start_date_str, end_date_str, data_version
+                )
             ],
             x="item",
             y="baskets",
@@ -163,7 +207,7 @@ with right, st.container(border=True):
 with st.container(border=True):
     st.subheader("Association network")
     st.caption("Visual network of item pairs where lift is at least 1.")
-    graph = _cached_lift_graph(min_support, data_version)
+    graph = _cached_lift_graph(min_support, start_date_str, end_date_str, data_version)
     network_hint = network_state_message(rules, graph)
     if network_hint:
         st.info(

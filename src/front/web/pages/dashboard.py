@@ -7,6 +7,20 @@ analytics = services.analytics
 
 st.title("Dashboard")
 top_n = st.number_input("Top N", 5, 30, 10)
+date_selection = st.date_input("Date range", ["2014-01-01", "2015-12-31"])
+
+if isinstance(date_selection, (tuple, list)):
+    if len(date_selection) == 2:
+        start_date, end_date = date_selection
+    elif len(date_selection) == 1:
+        start_date = end_date = date_selection[0]
+    else:
+        start_date = end_date = "2014-01-01"
+else:
+    start_date = end_date = date_selection
+
+if start_date > end_date:
+    start_date, end_date = end_date, start_date
 
 o = analytics.overview()
 with st.container(horizontal=True):
@@ -22,38 +36,59 @@ with st.container(horizontal=True):
         border=True,
         help="Members who shopped on more than one date",
     )
-st.caption(f"Purchases from {o['first_date']} to {o['last_date']}")
+st.caption(f"Purchases from {start_date} to {end_date}")
+
+filtered = analytics.filter_date(start_date, end_date)
+weekday_baskets = filtered.baskets_per_weekday()
 
 left, right = st.columns(2)
 with left, st.container(border=True):
     st.subheader("Most purchased items")
-    st.bar_chart(
-        analytics.top_items(top_n),
-        x="item",
-        y="units",
-        horizontal=True,
-        sort="-units",
-        alt="Bar chart of the most purchased items by units",
-    )
+    top_items = filtered.top_items(top_n)
+    if top_items.empty:
+        st.info(
+            "No items in the selected date range.", icon=":material/filter_alt_off:"
+        )
+    else:
+        st.bar_chart(
+            top_items,
+            x="item",
+            y="units",
+            horizontal=True,
+            sort="-units",
+            alt="Bar chart of the most purchased items by units",
+        )
 with right, st.container(border=True):
     st.subheader("Least purchased items")
-    st.bar_chart(
-        analytics.least_items(top_n),
-        x="item",
-        y="units",
-        horizontal=True,
-        sort="units",
-        alt="Bar chart of the least purchased items by units",
-    )
+    least_items = filtered.least_items(top_n)
+    if least_items.empty:
+        st.info(
+            "No items in the selected date range.", icon=":material/filter_alt_off:"
+        )
+    else:
+        st.bar_chart(
+            least_items,
+            x="item",
+            y="units",
+            horizontal=True,
+            sort="units",
+            alt="Bar chart of the least purchased items by units",
+        )
 
 with st.container(border=True):
     st.subheader("Baskets per month")
-    st.line_chart(
-        analytics.baskets_per_month(),
-        x="month",
-        y="baskets",
-        alt="Line chart of baskets per month",
-    )
+    monthly_baskets = filtered.baskets_per_month()
+    if monthly_baskets.empty:
+        st.info(
+            "No baskets in the selected date range.", icon=":material/filter_alt_off:"
+        )
+    else:
+        st.line_chart(
+            monthly_baskets,
+            x="month",
+            y="baskets",
+            alt="Line chart of baskets per month",
+        )
 
 left, right = st.columns(2)
 with left, st.container(border=True):
@@ -61,15 +96,18 @@ with left, st.container(border=True):
         horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"
     ):
         st.subheader("Baskets by weekday")
+        top_weekday = "N/A"
+        if not weekday_baskets.empty:
+            top_weekday = weekday_baskets.iloc[weekday_baskets["baskets"].idxmax()][
+                "weekday"
+            ]
         st.metric(
             "Top basket",
-            analytics.baskets_per_weekday().iloc[
-                max(analytics.baskets_per_weekday()["baskets"].idxmax(), 0)
-            ]["weekday"],
+            top_weekday,
             width="content",
         )
     st.bar_chart(
-        analytics.baskets_per_weekday(),
+        weekday_baskets,
         x="weekday",
         y="baskets",
         sort=False,
@@ -82,7 +120,7 @@ with right, st.container(border=True):
         st.subheader("Basket size")
         st.metric("Average size", o["avg_units_per_basket"], width="content")
     st.bar_chart(
-        analytics.basket_size_distribution(),
+        filtered.basket_size_distribution(),
         x="n_items",
         y="baskets",
         x_label="Distinct items in the basket",
@@ -93,12 +131,12 @@ left, right = st.columns(2)
 with left, st.container(border=True):
     st.subheader("Most active members")
     st.dataframe(
-        analytics.most_active_members(top_n), hide_index=True, alt="Most active members"
+        filtered.most_active_members(top_n), hide_index=True, alt="Most active members"
     )
 with right, st.container(border=True):
     st.subheader("Items members buy again")
     st.dataframe(
-        analytics.repeat_items(top_n),
+        filtered.repeat_items(top_n),
         hide_index=True,
         alt="Items with the highest repeat share",
     )

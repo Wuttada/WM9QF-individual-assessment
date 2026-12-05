@@ -12,12 +12,13 @@
 import heapq
 from collections import Counter, defaultdict
 from collections.abc import Iterable
+from datetime import date
 
 import pandas as pd
 
 from domain.analytics.lift import build_graph, lift_analysis, plot_graph_interactive
 from domain.interfaces import BasketReader
-from domain.models import BASKET, ITEM, normalise_item_name
+from domain.models import BASKET, DATE, ITEM, normalise_item_name
 
 
 class InvertedIndex:
@@ -70,7 +71,9 @@ class AlgorithmService:
         self._reader = reader
         self._min_support = min_support
 
-    def _reader_to_frame(self) -> pd.DataFrame:
+    def _reader_to_frame(
+        self, start: date | str | None = None, end: date | str | None = None
+    ) -> pd.DataFrame:
         frame = self._reader.to_frame()
         if not isinstance(frame, pd.DataFrame):
             raise TypeError(
@@ -78,12 +81,20 @@ class AlgorithmService:
             )
         if frame.empty:
             return pd.DataFrame(columns=[BASKET, ITEM])
+        if start is not None:
+            frame = frame[frame[DATE] >= pd.to_datetime(start)]
+        if end is not None:
+            frame = frame[frame[DATE] <= pd.to_datetime(end)]
         return frame
 
     def association_rules(
-        self, max_len: int = 3, min_support: float | None = None
+        self,
+        max_len: int = 3,
+        min_support: float | None = None,
+        start: date | str | None = None,
+        end: date | str | None = None,
     ) -> pd.DataFrame:
-        frame = self._reader_to_frame()
+        frame = self._reader_to_frame(start=start, end=end)
         return lift_analysis(
             frame,
             min_support=min_support or self._min_support,
@@ -92,21 +103,38 @@ class AlgorithmService:
             item_col=ITEM,
         )
 
-    def basket_lift_graph_networks(self, min_support: float):
+    def basket_lift_graph_networks(
+        self,
+        min_support: float,
+        start: date | str | None = None,
+        end: date | str | None = None,
+    ):
         """Lift graph of baskets."""
-        rules = self.association_rules(min_support=min_support)
+        rules = self.association_rules(min_support=min_support, start=start, end=end)
         graph = build_graph(rules)
         return plot_graph_interactive(graph)
 
-    def bought_together(self, item: str, k: int = 10) -> list[tuple[str, int]]:
-        return InvertedIndex(self._reader_to_frame()).co_occurring(
+    def bought_together(
+        self,
+        item: str,
+        k: int = 10,
+        start: date | str | None = None,
+        end: date | str | None = None,
+    ) -> list[tuple[str, int]]:
+        return InvertedIndex(self._reader_to_frame(start=start, end=end)).co_occurring(
             normalise_item_name(item), k
         )
 
-    def recommend(self, basket_items: Iterable[str], k: int = 5) -> pd.DataFrame:
+    def recommend(
+        self,
+        basket_items: Iterable[str],
+        k: int = 5,
+        start: date | str | None = None,
+        end: date | str | None = None,
+    ) -> pd.DataFrame:
         """Items to suggest for a partial basket, best (highest lift, then confidence) first."""
         have = {normalise_item_name(i) for i in basket_items}
-        rules = self.association_rules(max_len=2)
+        rules = self.association_rules(max_len=2, start=start, end=end)
         if rules.empty:
             return pd.DataFrame(columns=["item", "because", "confidence", "lift"])
         rules = rules[

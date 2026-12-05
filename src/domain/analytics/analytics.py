@@ -4,9 +4,116 @@ Every method returns a DataFrame (or a dict of scalars) and does no printing,
 plotting or file output; presentation is someone else's job.
 """
 
+from datetime import date
+
 import pandas as pd
 
 from domain.interfaces import QueryRunner
+
+
+class DateFilteredBasketAnalytics:
+    def __init__(self, db: QueryRunner, start: str, end: str) -> None:
+        self._db = db
+        self._start = start
+        self._end = end
+
+    def top_items(self, n: int = 10) -> pd.DataFrame:
+        return self._db.query_df(
+            """SELECT i.name AS item, SUM(bi.quantity) AS units, COUNT(*) AS baskets
+               FROM baskets b
+               JOIN basket_items bi ON bi.basket_id = b.basket_id
+               JOIN items i ON i.item_id = bi.item_id
+               WHERE b.purchase_date BETWEEN ? AND ?
+               GROUP BY i.item_id
+               ORDER BY units DESC, i.name
+               LIMIT ?""",
+            (self._start, self._end, n),
+        )
+
+    def least_items(self, n: int = 10) -> pd.DataFrame:
+        return self._db.query_df(
+            """SELECT i.name AS item, SUM(bi.quantity) AS units, COUNT(*) AS baskets
+               FROM baskets b
+               JOIN basket_items bi ON bi.basket_id = b.basket_id
+               JOIN items i ON i.item_id = bi.item_id
+               WHERE b.purchase_date BETWEEN ? AND ?
+               GROUP BY i.item_id
+               ORDER BY units ASC, i.name
+               LIMIT ?""",
+            (self._start, self._end, n),
+        )
+
+    def most_active_members(self, n: int = 10) -> pd.DataFrame:
+        return self._db.query_df(
+            """SELECT b.member_number,
+                      COUNT(DISTINCT b.basket_id) AS baskets,
+                      SUM(bi.quantity) AS units,
+                      COUNT(DISTINCT bi.item_id) AS distinct_items
+               FROM baskets b
+               JOIN basket_items bi ON bi.basket_id = b.basket_id
+               WHERE b.purchase_date BETWEEN ? AND ?
+               GROUP BY b.member_number
+               ORDER BY baskets DESC, units DESC, b.member_number
+               LIMIT ?""",
+            (self._start, self._end, n),
+        )
+
+    def baskets_per_month(self) -> pd.DataFrame:
+        return self._db.query_df(
+            """SELECT substr(purchase_date, 1, 7) AS month, COUNT(*) AS baskets
+               FROM baskets
+               WHERE purchase_date BETWEEN ? AND ?
+               GROUP BY month
+               ORDER BY month""",
+            (self._start, self._end),
+        )
+
+    def baskets_per_weekday(self) -> pd.DataFrame:
+        return self._db.query_df(
+            """SELECT CAST(strftime('%w', purchase_date) AS INTEGER) AS weekday_no,
+                      CASE strftime('%w', purchase_date)
+                        WHEN '0' THEN 'Sun' WHEN '1' THEN 'Mon' WHEN '2' THEN 'Tue'
+                        WHEN '3' THEN 'Wed' WHEN '4' THEN 'Thu' WHEN '5' THEN 'Fri' ELSE 'Sat' END AS weekday,
+                      COUNT(*) AS baskets
+               FROM baskets
+               WHERE purchase_date BETWEEN ? AND ?
+               GROUP BY weekday_no
+               ORDER BY weekday_no""",
+            (self._start, self._end),
+        )
+
+    def basket_size_distribution(self) -> pd.DataFrame:
+        return self._db.query_df(
+            """SELECT n_items, COUNT(*) AS baskets
+               FROM (
+                   SELECT COUNT(*) AS n_items
+                   FROM basket_items bi
+                   JOIN baskets b ON b.basket_id = bi.basket_id
+                   WHERE b.purchase_date BETWEEN ? AND ?
+                   GROUP BY bi.basket_id
+               )
+               GROUP BY n_items
+               ORDER BY n_items""",
+            (self._start, self._end),
+        )
+
+    def repeat_items(self, n: int = 10, min_buyers: int = 20) -> pd.DataFrame:
+        return self._db.query_df(
+            """SELECT item, COUNT(*) AS buyers, ROUND(AVG(dates > 1), 3) AS repeat_share
+               FROM (
+                   SELECT i.name AS item, b.member_number, COUNT(*) AS dates
+                   FROM basket_items bi
+                   JOIN baskets b ON b.basket_id = bi.basket_id
+                   JOIN items i ON i.item_id = bi.item_id
+                   WHERE b.purchase_date BETWEEN ? AND ?
+                   GROUP BY i.item_id, b.member_number
+               )
+               GROUP BY item
+               HAVING buyers >= ?
+               ORDER BY repeat_share DESC, buyers DESC, item
+               LIMIT ?""",
+            (self._start, self._end, min_buyers, n),
+        )
 
 
 class BasketAnalytics:
@@ -42,6 +149,17 @@ class BasketAnalytics:
                 GROUP BY i.item_id ORDER BY units {order}, i.name LIMIT ?""",
             (n,),
         )
+
+    def _filter_date(self, start: str, end: str) -> pd.DataFrame:
+        return self._db.query_df(
+            "SELECT * FROM baskets WHERE purchase_date BETWEEN ? AND ?",
+            (start, end),
+        )
+
+    def filter_date(
+        self, start: date | str, end: date | str
+    ) -> DateFilteredBasketAnalytics:
+        return DateFilteredBasketAnalytics(self._db, str(start), str(end))
 
     def top_items(self, n: int = 10) -> pd.DataFrame:
         return self._item_ranking("DESC", n)
