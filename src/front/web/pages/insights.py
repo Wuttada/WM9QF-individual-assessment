@@ -91,14 +91,14 @@ st.caption(
     "Lift above 1 means the pair is bought together more often than chance."
 )
 
-date_selection = st.date_input("Date range", ["2024-01-01", "2025-12-31"])
+date_selection = st.date_input("Date range", ["2014-01-01", "2015-12-31"])
 if isinstance(date_selection, (tuple, list)):
     if len(date_selection) == 2:
         start_date, end_date = date_selection
     elif len(date_selection) == 1:
         start_date = end_date = date_selection[0]
     else:
-        start_date = end_date = "2024-01-01"
+        start_date = end_date = "2014-01-01"
 else:
     start_date = end_date = date_selection
 
