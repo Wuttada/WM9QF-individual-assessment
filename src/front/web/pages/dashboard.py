@@ -5,6 +5,8 @@ from front.web.app_context import require_data
 services = require_data()
 analytics = services.analytics
 o = analytics.overview()
+default_start = analytics.DEFAULT_OVERVIEW_START
+default_end = analytics.DEFAULT_OVERVIEW_END
 
 st.title("Dashboard")
 st.subheader("All-time Overview")
@@ -24,9 +26,24 @@ with st.container(horizontal=True):
         help="Members who shopped on more than one date",
     )
 
+with st.container(border=True):
+    st.subheader("Baskets per month")
+    monthly_baskets = analytics.baskets_per_month()
+    if monthly_baskets.empty:
+        st.info(
+            "No baskets in the selected date range.", icon=":material/filter_alt_off:"
+        )
+    else:
+        st.line_chart(
+            monthly_baskets,
+            x="month",
+            y="baskets",
+            alt="Line chart of baskets per month",
+        )
+
 st.subheader("Summary by date")
 top_n = st.number_input("Top N items to show", 5, 30, 10)
-date_selection = st.date_input("Date range", ["2014-01-01", "2015-12-31"])
+date_selection = st.date_input("Date range", [default_start, default_end])
 
 if isinstance(date_selection, (tuple, list)):
     if len(date_selection) == 2:
@@ -34,7 +51,7 @@ if isinstance(date_selection, (tuple, list)):
     elif len(date_selection) == 1:
         start_date = end_date = date_selection[0]
     else:
-        start_date = end_date = "2014-01-01"
+        start_date = end_date = default_start
 else:
     start_date = end_date = date_selection
 
@@ -80,21 +97,6 @@ with right, st.container(border=True):
             alt="Bar chart of the least purchased items by units",
         )
 
-with st.container(border=True):
-    st.subheader("Baskets per month")
-    monthly_baskets = filtered.baskets_per_month()
-    if monthly_baskets.empty:
-        st.info(
-            "No baskets in the selected date range.", icon=":material/filter_alt_off:"
-        )
-    else:
-        st.line_chart(
-            monthly_baskets,
-            x="month",
-            y="baskets",
-            alt="Line chart of baskets per month",
-        )
-
 left, right = st.columns(2)
 with left, st.container(border=True):
     with st.container(
@@ -136,12 +138,27 @@ left, right = st.columns(2)
 with left, st.container(border=True):
     st.subheader("Most active members")
     st.dataframe(
-        filtered.most_active_members(top_n), hide_index=True, alt="Most active members"
+        filtered.most_active_members(top_n).rename(
+            columns={
+                "member_number": "Member number",
+                "baskets": "Items brought",
+                "units": "Member ID",
+                "distinct_items": "Distinct items brought",
+            }
+        ),
+        hide_index=True,
+        alt="Most active members",
     )
 with right, st.container(border=True):
     st.subheader("Items members buy again")
     st.dataframe(
-        filtered.repeat_items(top_n),
+        filtered.repeat_items(top_n).rename(
+            columns={
+                "item": "Item",
+                "baskets": "Items brought",
+                "repeat_share": "Member ID",
+            }
+        ),
         hide_index=True,
         alt="Items with the highest repeat share",
     )
