@@ -122,7 +122,7 @@ Priority: **M** must, **S** should.
 |---|---|---|
 | FR-70 | **Upload data** page: choose a CSV or the bundled sample, choose the duplicate policy and replace/add mode, preview the first rows, show the cleaning report and resulting counts; clear the database with confirmation. | M |
 | FR-71 | **Dashboard** page: KPI metrics, top and least items, baskets per month, per weekday, basket size, most active members, repeat items; adjustable Top N (5 to 30). | M |
-| FR-72 | **Baskets** page: tabs to search, add, and edit or delete baskets (items edited in a table). | M |
+| FR-72 | **Baskets** page: tabs for **Search**, **Add**, and **Edit or delete**. Search supports optional member/item pickers, date range, and max-results limit (1-1000). Add uses an existing member picker, purchase date, and an editable item/quantity table with an **Allow new item names** toggle. Edit/delete is member-scoped, then date-selected, supports item-table edits, and requires explicit delete confirmation. | M |
 | FR-73 | **Item insights** page: item pairs by lift with adjustable minimum support, recommendations for chosen items, and items bought with a chosen item. | S |
 | FR-74 | **Reports** page: generate reports, download the generated files, view the charts. | M |
 | FR-75 | **SQL query** page: run user-written SQL read-only, show the result, download it as CSV. | S |

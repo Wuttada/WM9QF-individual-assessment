@@ -77,7 +77,7 @@ and holds no business logic.
 
 ## Manual QA
 
-Use the smoke-test checklist in `docs/04_streamlit_smoke_test.md` after Streamlit UI or analytics changes.
+Use `docs/04_streamlit_smoke_test.md` after Streamlit UI or analytics changes.
 
 ## Bug-fix notes
 
@@ -94,6 +94,16 @@ The Insights page (`src/front/web/pages/insights.py`) now includes:
 * KPI strip for pair rules, participating items and top lift
 * robust empty-state messaging for tables/charts/network visualisation
 
+## Baskets UX highlights
+
+The Baskets page (`src/front/web/pages/baskets.py`) now includes:
+
+* three focused tabs: **Search**, **Add**, and **Edit or delete**
+* search controls for optional member, item, date range and capped result size
+* add/edit item tables with validated quantity input (positive whole numbers)
+* **Allow new item names** toggle that switches item entry between free text and existing-item selection
+* guarded deletion with an explicit **Confirm delete** checkbox before the delete action is enabled
+
 ## Insights UX roadmap (Phase 2)
 
 Current status for the Insights page:
@@ -103,9 +113,9 @@ Current status for the Insights page:
 * ✅ added lift interpretation guidance in-page with clear threshold language
 * ✅ reviewed chart/table `alt` text and section copy for consistent accessibility wording
 
-Acceptance checks for this phase:
+Phase acceptance checks:
 
 * `uv run ruff check src/front/web/insights_helpers.py src/front/web/pages/insights.py tests/test_insights_logic.py`
 * `uv run pytest -q tests/test_insights_logic.py`
 * `uv run pytest -q`
-* complete `docs/04_streamlit_smoke_test.md` for the Insights page
+* complete the Insights flow in `docs/04_streamlit_smoke_test.md`
