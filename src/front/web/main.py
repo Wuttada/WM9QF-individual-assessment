@@ -7,11 +7,44 @@ from pathlib import Path
 
 import streamlit as st
 
+from front.web.app_context import get_services, parse_date_range_selection
+
 st.set_page_config(
     page_title="Basket management",
     page_icon=":material/shopping_basket:",
     layout="wide",
 )
+
+
+def _render_global_sidebar() -> None:
+    services = get_services()
+    analytics = services.analytics
+    default_start = analytics.DEFAULT_OVERVIEW_START
+    default_end = analytics.DEFAULT_OVERVIEW_END
+
+    with st.sidebar:
+        st.header("Global filters")
+        st.caption("Applied on dashboard and insights pages.")
+        date_selection = st.date_input(
+            "Date range",
+            [default_start, default_end],
+            key="global_date_range",
+        )
+        st.slider(
+            "Top N items",
+            min_value=5,
+            max_value=30,
+            value=10,
+            key="global_top_n",
+        )
+    start_date, end_date = parse_date_range_selection(
+        date_selection, default_start, default_end
+    )
+    st.session_state["global_start_date"] = start_date
+    st.session_state["global_end_date"] = end_date
+
+
+_render_global_sidebar()
 
 _PAGES = Path(__file__).resolve().parent / "pages"
 pages = [

@@ -40,6 +40,7 @@ def item_editor_config(allow_new_items: bool) -> dict[str, st.column_config.Colu
 
 
 st.title("Baskets")
+st.caption("Search, add, update, or remove baskets and their line items.")
 search_tab, add_tab, edit_tab = st.tabs(["Search", "Add", "Edit or delete"])
 
 with search_tab:
@@ -73,10 +74,18 @@ with search_tab:
         found = baskets.search(
             SearchCriteria(member, item or None, start, end or start), int(limit)
         )
-        st.caption(f"{len(found)} basket(s)")
-        st.dataframe(
-            baskets_to_frame(found), hide_index=True, alt="Baskets matching the search"
-        )
+        if not found:
+            st.info(
+                "No baskets match this filter. Try widening the date range or removing item filters.",
+                icon=":material/filter_alt_off:",
+            )
+        else:
+            st.caption(f"{len(found)} basket(s)")
+            st.dataframe(
+                baskets_to_frame(found),
+                hide_index=True,
+                alt="Baskets matching the search",
+            )
 
 with add_tab:
     allow_new_items = st.toggle(
@@ -123,6 +132,9 @@ with add_tab:
             st.success(f"Basket `{created.basket_id}` created.")
 
 with edit_tab:
+    st.caption(
+        "Select a member and purchase date to update basket lines or delete the basket."
+    )
     with st.container(horizontal=True, vertical_alignment="bottom"):
         edit_member = st.selectbox(
             "Member number",
@@ -150,6 +162,11 @@ with edit_tab:
             ),
             placeholder="Choose a date" if member_baskets else "Choose a member first",
             disabled=not member_baskets,
+        )
+    if edit_member is not None and not member_baskets:
+        st.info(
+            "No baskets found for this member.",
+            icon=":material/filter_alt_off:",
         )
     if basket_id:
         current = member_baskets[basket_id]

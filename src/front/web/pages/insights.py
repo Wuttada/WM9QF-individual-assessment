@@ -1,7 +1,7 @@
 import pandas as pd
 import streamlit as st
 
-from front.web.app_context import require_data
+from front.web.app_context import parse_date_range_selection, require_data
 from front.web.insights_helpers import (
     co_purchase_state_message,
     data_version_from_overview,
@@ -91,19 +91,12 @@ st.caption(
     "Lift above 1 means the pair is bought together more often than chance."
 )
 
-date_selection = st.date_input("Date range", ["2014-01-01", "2015-12-31"])
-if isinstance(date_selection, (tuple, list)):
-    if len(date_selection) == 2:
-        start_date, end_date = date_selection
-    elif len(date_selection) == 1:
-        start_date = end_date = date_selection[0]
-    else:
-        start_date = end_date = "2014-01-01"
-else:
-    start_date = end_date = date_selection
-
-if start_date > end_date:
-    start_date, end_date = end_date, start_date
+default_start = analytics.DEFAULT_OVERVIEW_START
+default_end = analytics.DEFAULT_OVERVIEW_END
+selected_range = st.session_state.get("global_date_range", [default_start, default_end])
+start_date, end_date = parse_date_range_selection(
+    selected_range, default_start, default_end
+)
 
 start_date_str = str(start_date)
 end_date_str = str(end_date)

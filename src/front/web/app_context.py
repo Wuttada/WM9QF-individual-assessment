@@ -3,7 +3,8 @@
 All business logic lives in the core layers; the pages only call it and show results.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -17,6 +18,13 @@ from infrastructure.config.settings import Settings
 
 ROOT = Path(__file__).resolve().parents[3]
 SAMPLE_CSV = ROOT / "data" / "Supermarket_dataset_PAI.csv"
+
+DateLike = date | str
+DateRangeSelection = DateLike | Sequence[DateLike]
+
+
+def _as_date(value: DateLike) -> date:
+    return value if isinstance(value, date) else date.fromisoformat(value)
 
 
 @st.cache_resource
@@ -52,6 +60,7 @@ def require_data() -> Services:
 
 
 def baskets_to_frame(baskets: Iterable[Basket]) -> pd.DataFrame:
+    """Flat basket summary table used by search results and overviews."""
     return pd.DataFrame(
         [
             {
@@ -93,3 +102,30 @@ ITEM_EDITOR_CONFIG = {
         "Quantity", min_value=1, step=1, default=1, required=True
     ),
 }
+
+
+def parse_date_range_selection(
+    selection: DateRangeSelection | None,
+    default_start: DateLike,
+    default_end: DateLike,
+) -> tuple[date, date]:
+    """Normalize Streamlit date_input selection to a safe (start, end) tuple."""
+    start_default = _as_date(default_start)
+    end_default = _as_date(default_end)
+
+    if selection is None:
+        start_date, end_date = start_default, end_default
+    elif isinstance(selection, (tuple, list)):
+        if len(selection) == 2:
+            start_date, end_date = selection
+        elif len(selection) == 1:
+            start_date = end_date = selection[0]
+        else:
+            start_date, end_date = start_default, end_default
+    else:
+        start_date = end_date = selection
+    start_date = _as_date(start_date)
+    end_date = _as_date(end_date)
+    if start_date > end_date:
+        start_date, end_date = end_date, start_date
+    return start_date, end_date
