@@ -7,10 +7,13 @@ Use this checklist after UI or analytics changes.
 1. Start the app from project root:
 
    ```bash
-   uv run python -m streamlit run src/front/web/main.py
+   uv run streamlit run src/front/web/main.py
    ```
 
-2. Confirm the sidebar lists all pages.
+2. Ensure `.streamlit/secrets.toml` contains at least one `[staff_credentials]` username/password.
+3. Confirm the sign-in form appears before page content.
+4. Sign in with valid staff credentials.
+5. Confirm the sidebar lists all pages, including **Audit log**.
 
 ## Core flow
 
@@ -29,6 +32,8 @@ Use this checklist after UI or analytics changes.
 8. Add a basket (member, date, at least one valid item row); confirm success shows basket id.
 9. Open **Edit or delete**, pick the same member/date, edit rows, click **Save changes**, and confirm update succeeds.
 10. Verify **Delete basket** is disabled until **Confirm delete** is checked, then delete and confirm the basket disappears from the date selector.
+11. Sign out from the sidebar and confirm the sign-in form is shown again.
+12. Try opening another page from the sidebar while signed out and confirm page content is blocked by sign-in.
 
 ## Insights flow
 
@@ -45,12 +50,14 @@ Use this checklist after UI or analytics changes.
 1. Open **Reports** and click **Generate reports**.
 2. Confirm downloads are available for HTML/Markdown/JSON/CSV.
 3. Open **SQL query**, run default query, and download CSV.
+4. Open **Audit log** and confirm recent events appear in the table (for example `login_success`, `web_upload`, `web_update_basket`).
+5. Expand **Raw log file** and confirm JSON lines are readable.
 
 ## Regression checks
 
 1. Return to **Upload data** and clear database.
 2. Visit another page and confirm the "database is empty" guidance appears.
-3. Check `logs/activity.log` for recent actions.
+3. Check `logs/activity.log` for recent actions, including login and web action events.
 
 ## ER diagram reference
 

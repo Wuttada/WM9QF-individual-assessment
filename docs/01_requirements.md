@@ -15,8 +15,8 @@ and a Streamlit web app.
 association analysis (support, confidence, lift), recommendations, report export, read-only SQL console,
 activity logging.
 
-**Out of scope:** authentication and multi-user access control, pricing or revenue data (the dataset has
-none), real-time data feeds, deployment or hosting, running ML models (only model-ready tables are produced).
+**Out of scope:** role-based permissions, pricing or revenue data (the dataset has none), real-time
+data feeds, deployment or hosting, running ML models (only model-ready tables are produced).
 
 Known gap: the original assessment brief was only partly available (it was cut off after "most active
 members and number of purchases per member"). Requirements beyond that point are unverified against the brief.
@@ -27,6 +27,7 @@ members and number of purchases per member"). Requirements beyond that point are
 |---|---|
 | Analyst / store manager | Load data, see headline statistics and trends, find item associations, export reports. |
 | Data steward | Correct, add and remove baskets; see what cleaning changed. |
+| Authorised staff user | Sign in before using the web app and review activity events in the audit log page. |
 | Data scientist | Model-ready feature tables; ad-hoc SQL. |
 
 **Input file** (`data/Supermarket_dataset_PAI.csv`, ~38k rows): columns `Member_number` (integer),
@@ -128,12 +129,14 @@ Priority: **M** must, **S** should.
 | FR-75 | **SQL query** page: run user-written SQL read-only, show the result, download it as CSV. | S |
 | FR-76 | Pages other than Upload and SQL show a hint instead of an error when the database is empty. | M |
 | FR-77 | The web layer only calls the `basket` package and holds no business logic. | M |
+| FR-78 | **Staff authentication**: all web pages require sign-in via credentials in `.streamlit/secrets.toml` (`[staff_credentials]`), and logout ends the current session. | M |
+| FR-79 | **Audit log** page: display recent structured activity events from `logs/activity.log` in read-only form, plus the raw file content. | S |
 
 ### 3.8 Logging
 
 | ID | Requirement | Pri |
 |---|---|---|
-| FR-80 | Record actions in `logs/activity.log` with timestamp, level, action and details: ingest, add, update, delete, clear, search, report, and command errors. | M |
+| FR-80 | Record actions in `logs/activity.log` with timestamp, level, action and details: ingest, add, update, delete, clear, search, report, login success/failure, web upload/update/delete actions, and command errors. | M |
 
 ## 4. Non-functional requirements
 
@@ -172,16 +175,17 @@ Priority: **M** must, **S** should.
 
 ## 7. Acceptance and traceability
 
-Automated tests: `uv run python -m unittest discover -s tests` (`tests/test_basket_system.py`).
+Automated tests: `uv run pytest -q`.
 
 | Area | Requirements | Test coverage |
 |---|---|---|
-| Loader | FR-01 to FR-03 | `LoaderTests` |
-| Cleaner | FR-04 to FR-10, FR-13 | `CleanerTests` |
-| Repository | FR-11, FR-20 to FR-27 | `RepositoryTests` |
-| Analytics | FR-30 to FR-32 | `AnalyticsTests` |
-| Algorithms | FR-40 to FR-42 | `AlgorithmTests` |
-| Reporting, CLI, web app, logging, FR-33 to FR-36, FR-43 to FR-45 | | **no automated tests; verify manually** |
+| Loader | FR-01 to FR-03 | `tests/test_loader.py` |
+| Cleaner | FR-04 to FR-10, FR-13 | `tests/test_cleaner.py` |
+| Repository | FR-11, FR-20 to FR-27 | `tests/test_repo.py` |
+| Analytics | FR-30 to FR-36 | `tests/test_analytics.py` |
+| Algorithms | FR-40 to FR-42 | `tests/test_algorithms.py` |
+| Logging | FR-80 | `tests/test_activity_log.py` |
+| Streamlit web pages, FR-70 to FR-79 | | **manual smoke test in `docs/04_streamlit_smoke_test.md`** |
 
 ## 8. Change policy
 

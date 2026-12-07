@@ -176,6 +176,7 @@ No reverse imports from domain/infrastructure into front. One intentional compos
 * **Transactions:** all writes go through `DatabaseManager.transaction()` (commit on success, rollback on exception).
 * **Errors:** `BasketError` hierarchy surfaced consistently across CLI and web.
 * **Logging:** service-level activity logging to `logs/activity.log`.
+* **Authentication:** Streamlit pages are gated by staff sign-in (`front/web/auth.py`) using `st.secrets` credentials.
 * **Read-only SQL page:** `DatabaseManager.query_readonly_df()` uses SQLite URI `mode=ro` on file DBs; `:memory:` falls back to `query_df()`.
 
 ## 8. Runtime configuration
@@ -194,14 +195,14 @@ No reverse imports from domain/infrastructure into front. One intentional compos
 Primary automated suite:
 
 ```bash
-uv run python -m unittest discover -s tests
+uv run pytest -q
 ```
 
 High-value manual smoke checks after structural changes:
 
 * `uv run python -m front.cli summary`
 * `uv run streamlit run src/front/web/main.py`
-* verify upload -> dashboard -> reports -> SQL query page path
+* verify login -> upload -> dashboard -> reports -> audit log -> SQL query page path
 
 ## 10. Known limitations
 
@@ -246,11 +247,13 @@ Do not force a pattern into simple modules.
 | `src/front/cli/commands.py` | Command | One user action per command object. |
 | `src/front/cli/ui.py` | Command (Invoker) | Parses input and dispatches command execution. |
 | `src/front/web/main.py` | Facade | Consolidates page registration/navigation startup. |
+| `src/front/web/auth.py` | Facade + Adapter (closest fit) | Centralizes login/logout orchestration and adapts `st.secrets` + session state to app-level auth checks. |
 | `src/front/web/pages/upload.py` | Command (closest fit) | User-triggered actions dispatch to service calls. |
 | `src/front/web/pages/baskets.py` | Command (closest fit) | UI actions map to basket service operations. |
 | `src/front/web/pages/dashboard.py` | Facade | Presentation adapter over analytics outputs. |
 | `src/front/web/pages/insights.py` | Facade | Presentation adapter over algorithm outputs. |
 | `src/front/web/pages/reports.py` | Facade | Presentation adapter over report generation/downloads. |
+| `src/front/web/pages/audit_log.py` | Facade | Read-only presentation adapter over structured activity log events. |
 | `src/front/web/pages/sql_query.py` | Facade | Presentation adapter over read-only SQL execution. |
 | `src/domain/interfaces.py` | Strategy (contracts) | Protocol contracts enable interchangeable implementations. |
 | `src/domain/cleaning/cleaner.py` | Chain of Responsibility + Strategy | Ordered pipeline with pluggable duplicate policy behavior. |
