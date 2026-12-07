@@ -8,6 +8,7 @@ from pathlib import Path
 import streamlit as st
 
 from front.web.app_context import get_services, parse_date_range_selection
+from front.web.auth import current_staff, login_if_needed, logout_staff
 
 st.set_page_config(
     page_title="Basket management",
@@ -21,8 +22,15 @@ def _render_global_sidebar() -> None:
     analytics = services.analytics
     default_start = analytics.DEFAULT_OVERVIEW_START
     default_end = analytics.DEFAULT_OVERVIEW_END
+    staff_user = current_staff()
 
     with st.sidebar:
+        st.header("Session")
+        st.caption(f"Signed in as `{staff_user}`")
+        if st.button("Log out", icon=":material/logout:", width="stretch"):
+            logout_staff()
+            st.rerun()
+        st.divider()
         st.header("Global filters")
         st.caption("Applied on dashboard and insights pages.")
         date_selection = st.date_input(
@@ -44,6 +52,7 @@ def _render_global_sidebar() -> None:
     st.session_state["global_end_date"] = end_date
 
 
+login_if_needed()
 _render_global_sidebar()
 
 _PAGES = Path(__file__).resolve().parent / "pages"

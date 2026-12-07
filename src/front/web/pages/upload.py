@@ -3,6 +3,9 @@ import streamlit as st
 
 from domain.models import BasketError
 from front.web.app_context import SAMPLE_CSV, get_services
+from front.web.auth import current_staff, login_if_needed
+
+login_if_needed()
 
 services = get_services()
 
@@ -62,7 +65,17 @@ if load_uploaded or load_sample:
     except (BasketError, ValueError, FileNotFoundError) as exc:
         st.error(str(exc), title="Could not load the data")
     else:
+        staff_user = current_staff() or "unknown"
         db, cleaning = result.database, result.cleaning
+        services.logger.info(
+            "web_upload",
+            username=staff_user,
+            source="uploaded_file" if load_uploaded else "sample_dataset",
+            reset=reset,
+            duplicate_policy=policy,
+            rows_kept=cleaning.rows_out,
+            baskets=db.baskets,
+        )
         st.success(
             "The data is in the database. Explore it from the sidebar.", title="Loaded"
         )

@@ -3,6 +3,9 @@ from pathlib import Path
 import streamlit as st
 
 from front.web.app_context import require_data
+from front.web.auth import login_if_needed
+
+login_if_needed()
 
 services = require_data()
 

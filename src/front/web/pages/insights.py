@@ -2,6 +2,7 @@ import pandas as pd
 import streamlit as st
 
 from front.web.app_context import parse_date_range_selection, require_data
+from front.web.auth import login_if_needed
 from front.web.insights_helpers import (
     co_purchase_state_message,
     data_version_from_overview,
@@ -14,6 +15,8 @@ from front.web.insights_helpers import (
     recommendation_state_message,
     selected_items_key,
 )
+
+login_if_needed()
 
 services = require_data()
 algorithms = services.algorithms

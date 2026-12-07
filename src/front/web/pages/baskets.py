@@ -9,6 +9,9 @@ from front.web.app_context import (
     items_from_editor,
     require_data,
 )
+from front.web.auth import current_staff, login_if_needed
+
+login_if_needed()
 
 services = require_data()
 baskets = services.baskets
@@ -190,9 +193,19 @@ with edit_tab:
         try:
             if save:
                 baskets.update(basket_id, items_from_editor(edited))
+                services.logger.info(
+                    "web_update_basket",
+                    username=current_staff() or "unknown",
+                    basket_id=basket_id,
+                )
                 st.success("Basket updated.")
             if delete:
                 baskets.delete(basket_id)
+                services.logger.info(
+                    "web_delete_basket",
+                    username=current_staff() or "unknown",
+                    basket_id=basket_id,
+                )
                 st.toast(f"Basket {basket_id} deleted.", icon=":material/delete:")
                 st.rerun()  # refresh the date list
         except (BasketError, ValueError) as exc:

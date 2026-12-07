@@ -19,6 +19,16 @@ Web app (upload a CSV, then explore, edit, report and query):
 uv run streamlit run src/front/web/main.py
 ```
 
+Before opening the app, configure authorised web users in `.streamlit/secrets.toml`:
+
+```toml
+[staff_credentials]
+alice = "your-strong-password"
+bob = "another-password"
+```
+
+Failed sign-ins are written to `logs/activity.log` with the `login_failed` event.
+
 Command line:
 
 ```bash

@@ -4,6 +4,9 @@ import pandas as pd
 import streamlit as st
 
 from front.web.app_context import get_services
+from front.web.auth import login_if_needed
+
+login_if_needed()
 
 services = get_services()
 

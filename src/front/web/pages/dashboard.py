@@ -3,6 +3,9 @@ from datetime import timedelta
 import streamlit as st
 
 from front.web.app_context import parse_date_range_selection, require_data
+from front.web.auth import login_if_needed
+
+login_if_needed()
 
 services = require_data()
 analytics = services.analytics
