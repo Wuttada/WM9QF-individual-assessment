@@ -209,4 +209,12 @@ with edit_tab:
                 st.toast(f"Basket {basket_id} deleted.", icon=":material/delete:")
                 st.rerun()  # refresh the date list
         except (BasketError, ValueError) as exc:
+            attempted_action = "update" if save else "delete" if delete else "unknown"
+            services.logger.error(
+                "web_basket_change_failed",
+                username=current_staff() or "unknown",
+                basket_id=basket_id,
+                action=attempted_action,
+                error=str(exc),
+            )
             st.error(str(exc), title="Could not change the basket")

@@ -27,7 +27,10 @@ alice = "your-strong-password"
 bob = "another-password"
 ```
 
-Failed sign-ins are written to `logs/activity.log` with the `login_failed` event.
+Audit events are written to `logs/activity.log`, including `login_success`,
+`login_failed`, `web_upload`, `web_upload_failed`, `web_update_basket`
+and `web_delete_basket`.
+You can inspect recent events from the Streamlit **Audit log** page.
 
 Command line:
 

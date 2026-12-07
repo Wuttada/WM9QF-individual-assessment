@@ -77,6 +77,11 @@ pages = [
     ),
     st.Page(str(_PAGES / "reports.py"), title="Reports", icon=":material/description:"),
     st.Page(
+        str(_PAGES / "audit_log.py"),
+        title="Audit log",
+        icon=":material/history:",
+    ),
+    st.Page(
         str(_PAGES / "sql_query.py"), title="SQL query", icon=":material/database:"
     ),
 ]

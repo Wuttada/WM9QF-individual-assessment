@@ -57,20 +57,29 @@ with st.container(horizontal=True):
     load_sample = st.button("Load bundled sample dataset", icon=":material/dataset:")
 
 if load_uploaded or load_sample:
+    staff_user = current_staff() or "unknown"
+    upload_source = "uploaded_file" if load_uploaded else "sample_dataset"
     try:
         with st.spinner("Cleaning and loading..."):
             result = services.pipeline(
                 uploaded if load_uploaded else SAMPLE_CSV, policy
             ).run(reset=reset)
     except (BasketError, ValueError, FileNotFoundError) as exc:
+        services.logger.error(
+            "web_upload_failed",
+            username=staff_user,
+            source=upload_source,
+            reset=reset,
+            duplicate_policy=policy,
+            error=str(exc),
+        )
         st.error(str(exc), title="Could not load the data")
     else:
-        staff_user = current_staff() or "unknown"
         db, cleaning = result.database, result.cleaning
         services.logger.info(
             "web_upload",
             username=staff_user,
-            source="uploaded_file" if load_uploaded else "sample_dataset",
+            source=upload_source,
             reset=reset,
             duplicate_policy=policy,
             rows_kept=cleaning.rows_out,
