@@ -130,6 +130,7 @@ class BasketAnalytics:
                           JOIN items i2 ON i2.item_id = bi2.item_id
                           WHERE b2.member_number = mb.member_number
                           GROUP BY i2.item_id
+                          HAVING SUM(bi2.quantity) > 1
                           ORDER BY SUM(bi2.quantity) DESC, i2.name
                           LIMIT 1
                       ) AS favourite_item
@@ -170,6 +171,7 @@ class BasketAnalytics:
                           JOIN items i2 ON i2.item_id = bi2.item_id
                           WHERE b2.member_number = mb.member_number
                           GROUP BY i2.item_id
+                          HAVING SUM(bi2.quantity) > 1
                           ORDER BY SUM(bi2.quantity) DESC, i2.name
                           LIMIT 1
                       ) AS favourite_item

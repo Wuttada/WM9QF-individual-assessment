@@ -85,4 +85,4 @@ pages = [
         str(_PAGES / "sql_query.py"), title="SQL query", icon=":material/database:"
     ),
 ]
-st.navigation(pages).run()
+st.navigation(pages, position="top").run()

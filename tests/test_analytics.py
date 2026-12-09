@@ -67,3 +67,13 @@ def test_repeat_items_respects_date_filter(repo):
 
     assert all_milk_share == 0.5
     assert one_day_milk_share == 0.0
+
+
+def test_member_profile_hides_favourite_when_no_item_repeats(repo):
+    db = repo._db
+    analytics = BasketAnalytics(db)
+
+    profile = analytics.member_profile(2)
+
+    assert profile is not None
+    assert profile["favourite_item"] is None
