@@ -97,7 +97,7 @@ Priority: **M** must, **S** should.
 | FR-42 | Recommend items for a partial basket: rank by lift, then confidence; exclude items already in the basket. | S |
 | FR-43 | Feature table `ai_basket_item_matrix`: one row per basket, one column per item, 1 if present. | S |
 | FR-44 | Feature table `ai_member_features`: per member baskets, units, distinct items, first and last purchase, average units per basket, days since last purchase, favourite item. | S |
-| FR-45 | Item association network (static PNG and interactive HTML), built from pair rules. Provided as a standalone script (`basket.lift_graph`), not wired into the apps. | S |
+| FR-45 | Item association network from pair rules: generated as static PNG and interactive HTML by report tooling, and shown interactively on the web **Item insights** page (with empty-state guidance when no graph is available). | S |
 
 ### 3.5 Reporting and export
 
@@ -124,7 +124,7 @@ Priority: **M** must, **S** should.
 | FR-70 | **Upload data** page: choose a CSV or the bundled sample, choose the duplicate policy and replace/add mode, preview the first rows, show the cleaning report and resulting counts; clear the database with confirmation. | M |
 | FR-71 | **Dashboard** page: KPI metrics, top and least items, baskets per month, per weekday, basket size, most active members, repeat items; adjustable Top N (5 to 30). | M |
 | FR-72 | **Baskets** page: tabs for **Search**, **Add**, and **Edit or delete**. Search supports optional member/item pickers, date range, and max-results limit (1-1000). Add uses an existing member picker, purchase date, and an editable item/quantity table with an **Allow new item names** toggle. Edit/delete is member-scoped, then date-selected, supports item-table edits, and requires explicit delete confirmation. | M |
-| FR-73 | **Item insights** page: item pairs by lift with adjustable minimum support, recommendations for chosen items, and items bought with a chosen item. | S |
+| FR-73 | **Item insights** page: item pairs by lift with adjustable minimum support, recommendations for chosen items, items bought with a chosen item, an in-page association network visual, and application of the selected global date range. | S |
 | FR-74 | **Reports** page: generate reports, download the generated files, view the charts. | M |
 | FR-75 | **SQL query** page: run user-written SQL read-only, show the result, download it as CSV. | S |
 | FR-76 | Pages other than Upload and SQL show a hint instead of an error when the database is empty. | M |
