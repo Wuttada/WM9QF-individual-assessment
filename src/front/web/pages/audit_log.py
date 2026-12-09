@@ -4,9 +4,9 @@ import pandas as pd
 import streamlit as st
 
 from front.web.app_context import get_services
-from front.web.auth import login_if_needed
+from front.web.auth import require_role
 
-login_if_needed()
+require_role("admin")
 
 services = get_services()
 log_path = services.settings.log_path

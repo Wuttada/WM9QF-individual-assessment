@@ -22,10 +22,15 @@ uv run streamlit run src/front/web/main.py
 Before opening the app, configure authorised web users in `.streamlit/secrets.toml`:
 
 ```toml
-[staff_credentials]
+[admin_credentials]
 alice = "your-strong-password"
+
+[user_credentials]
 bob = "another-password"
 ```
+
+`admin` users can access upload/export, CRUD pages, analytics pages and the **Audit log** page.
+`user` users can access upload/export, CRUD pages and analytics pages, but cannot access **Audit log**.
 
 Audit events are written to `logs/activity.log`, including `login_success`,
 `login_failed`, `web_upload`, `web_upload_failed`, `web_update_basket`
