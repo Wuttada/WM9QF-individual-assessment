@@ -78,7 +78,7 @@ def login_if_needed() -> None:
             st.session_state[SESSION_ROLE_KEY] = "admin"
         return
 
-    st.title("Staff sign in")
+    st.title(":material/shopping_basket: Basket Analytics Tool")
     st.caption("Only authorised staff can use this basket management app.")
     username = ""
     with st.form("staff_login"):
