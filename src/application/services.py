@@ -13,11 +13,14 @@ from datetime import date
 from pathlib import Path
 from typing import Protocol, TypeVar
 
+import pandas as pd
+
 from domain.analytics.algorithms import AlgorithmService
 from domain.analytics.analytics import BasketAnalytics
 from domain.analytics.features import FeatureBuilder
 from domain.interfaces import BasketReader, BasketWriter, DataCleaner, DataLoader
 from domain.models import (
+    DATE,
     Basket,
     BasketNotFoundError,
     CleaningReport,
@@ -165,9 +168,14 @@ class _GenerateReportCommand:
     logger: ActivityLogger
     top_n: int
     tables: dict
+    start: date | str | None = None
+    end: date | str | None = None
 
     def execute(self) -> list[Path]:
         a = self.analytics
+        if self.start is not None and self.end is not None:
+            a = a.filter_date(self.start, self.end)
+
         overview = {
             **a.overview(),
             "repeat_purchase_rate": f"{a.repeat_purchase_rate():.1%}",
@@ -175,8 +183,13 @@ class _GenerateReportCommand:
         if not overview["baskets"]:
             raise ValueError("database is empty, run the 'load' command first")
 
-        rules = self.algorithms.association_rules()
+        rules = self.algorithms.association_rules(start=self.start, end=self.end)
         frame = self.reader.to_frame()
+        if self.start is not None:
+            frame = frame[frame[DATE] >= pd.to_datetime(self.start)]
+        if self.end is not None:
+            frame = frame[frame[DATE] <= pd.to_datetime(self.end)]
+
         charts = [
             self.visualiser.top_items(a.top_items(self.top_n)),
             self.visualiser.monthly_trend(a.baskets_per_month()),
@@ -314,8 +327,15 @@ class ReportService:
         )
         self._dispatch = CommandDispatcher()
 
-    def tables(self, top_n: int = 10) -> dict:
+    def tables(
+        self,
+        top_n: int = 10,
+        start: date | str | None = None,
+        end: date | str | None = None,
+    ) -> dict:
         a = self._analytics
+        if start is not None and end is not None:
+            a = a.filter_date(start, end)
         return {
             f"Top {top_n} items": a.top_items(top_n),
             f"Least purchased {top_n} items": a.least_items(top_n),
@@ -323,7 +343,12 @@ class ReportService:
             "Items members buy again and again": a.repeat_items(top_n),
         }
 
-    def generate(self, top_n: int = 10) -> list[Path]:
+    def generate(
+        self,
+        top_n: int = 10,
+        start: date | str | None = None,
+        end: date | str | None = None,
+    ) -> list[Path]:
         """Write every output file and return their paths."""
         return self._dispatch.run(
             _GenerateReportCommand(
@@ -335,6 +360,8 @@ class ReportService:
                 exporter=self._exporter,
                 logger=self._log,
                 top_n=top_n,
-                tables=self.tables(top_n),
+                tables=self.tables(top_n, start, end),
+                start=start,
+                end=end,
             )
         )

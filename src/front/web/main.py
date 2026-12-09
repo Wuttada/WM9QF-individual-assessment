@@ -33,7 +33,7 @@ def _render_global_sidebar() -> None:
             st.rerun()
         st.divider()
         st.header("Global filters")
-        st.caption("Applied on dashboard and insights pages.")
+        st.caption("Applied on dashboard, insights and reports pages.")
         date_selection = st.date_input(
             "Date range",
             [default_start, default_end],
