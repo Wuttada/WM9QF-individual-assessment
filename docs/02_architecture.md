@@ -153,6 +153,10 @@ Search performs one basket-id filter query and then hydrates full basket lines.
 `ReportService.generate(top_n)` combines SQL analytics, association rules, feature tables, charts, and
 exported artifacts; returns written paths for CLI/web download display.
 
+For interactive insights, `src/front/web/pages/insights.py` orchestrates algorithm calls for pair rules,
+recommendations, co-purchase bars, and an in-page association network visual, all filtered by the selected
+global date range and guarded by explicit empty-state messaging.
+
 ## 6. Design principles (SOLID mapping)
 
 | Principle | Where |

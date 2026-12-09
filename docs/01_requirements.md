@@ -15,11 +15,8 @@ and a Streamlit web app.
 association analysis (support, confidence, lift), recommendations, report export, read-only SQL console,
 activity logging.
 
-**Out of scope:** role-based permissions, pricing or revenue data (the dataset has none), real-time
+**Out of scope:** strict role-based permissions (only audit view restriction), pricing or revenue data (the dataset has none), real-time
 data feeds, deployment or hosting, running ML models (only model-ready tables are produced).
-
-Known gap: the original assessment brief was only partly available (it was cut off after "most active
-members and number of purchases per member"). Requirements beyond that point are unverified against the brief.
 
 ## 2. Users and data
 
