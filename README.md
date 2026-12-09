@@ -4,6 +4,8 @@ Python prototype that loads the supermarket basket CSV, cleans and validates it,
 relational SQLite database, supports CRUD and search, and produces analytics, charts, a dashboard
 and AI-ready tables.
 
+Try live demo at <https://wm9qf-basket-analytics.streamlit.app/>
+
 Canonical code layout is layered under:
 
 * `src/front/` (CLI + Streamlit pages)
