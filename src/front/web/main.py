@@ -53,6 +53,18 @@ def _render_global_sidebar() -> None:
     st.session_state["global_end_date"] = end_date
 
 
+def _render_login_page() -> None:
+    login_if_needed()
+
+
+if not current_staff():
+    st.navigation(
+        [st.Page(_render_login_page, title="Sign in", icon=":material/login:")],
+        position="hidden",
+    ).run()
+    st.stop()
+
+
 login_if_needed()
 _render_global_sidebar()
 staff_role = current_role() or "user"
